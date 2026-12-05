@@ -7,6 +7,11 @@ import Text from '@/components/Common/Text.vue';
 
 const titles = [...projects.map((project) => project.title), trials.title];
 
+// Every title is one line high (1lh), the band too. The leading fits Instrument Serif's ascenders
+// (0.743em) and descenders (0.215em, g Q J) with 0.06em to spare on each side; the font puts them
+// low in the line, the translate centers them. As much room on the sides
+const TITLE_CLASS = 'block w-max px-[0.06em] leading-[1]!';
+
 const numbers = ['00', ...projects.map((_, index) => formatIndex(index)), '  '];
 const digitStrips = [...numbers[0]].map((_, position) =>
   numbers.flatMap((number, state) =>
@@ -23,17 +28,18 @@ const digitStrips = [...numbers[0]].map((_, position) =>
   >
   <div class="grid-layout-12">
     <div class="col-span-12 grid grid-cols-subgrid max-md:gap-x-0 md:col-span-9 items-end">
-      <div class="border-ghost col-span-3 mx-px flex items-end  py-xxs max-md:mr-0 max-md:border-y">
-        <div class="text-ghost h-[1em] overflow-hidden text-display">
-          <!-- After the last project the number rolls away, to blank -->
-          <div class="flex" data-work-index>
+      <div class="border-ghost max-md:bg-background max-md:border-r col-span-3 mx-px flex items-end  py-xxs max-md:mr-0 max-md:border-y">
+        <div class="text-ghost h-[1em] overflow-hidden text-display ">
+          <!-- After the last project the number rolls away, to blank. Steps of 1em, the digits'
+               ink centered in each (leading-[1.065] for Instrument Serif's metrics) -->
+          <div class="flex pr-5" data-work-index>
             {digitStrips.map((items) => (
               <div class="relative flex flex-col" data-work-digit>
                 {items.map(({ digit, from }) => (
                   <Text
                     size="display"
                     text={digit.trim() || ' '}
-                    class="block h-[1em] leading-none tabular-nums"
+                    class="block h-[1em] leading-[1.065]! tabular-nums italic"
                     data-from={from}
                   />
                 ))}
@@ -43,17 +49,17 @@ const digitStrips = [...numbers[0]].map((_, position) =>
         </div>
       </div>
 
-      <div class="border-line col-span-9 mx-px flex items-end border-y bg-background py-xxs max-md:ml-0 md:col-span-6 h-fit" data-work-band-label>
+      <div class="border-line col-span-9 mx-px flex items-end border-y bg-background max-md:ml-0 md:col-span-6 h-fit" data-work-band-label>
         <div class="h-0 min-w-0 flex-1 overflow-hidden" data-work-titles>
           <div class="relative flex flex-col items-start" data-work-title-strip>
-            <span class="block w-max pt-[0.04em] pb-[0.14em] [text-box:trim-both_cap_alphabetic]" data-work-title>
+            <span class={TITLE_CLASS} data-work-title>
               &nbsp;
             </span>
             {titles.map((title) => (
               <Text
                 size="display"
                 text={title}
-                class="text-ghost block w-max whitespace-nowrap pt-[0.04em] pr-[0.08em] pb-[0.14em] uppercase [text-box:trim-both_cap_alphabetic]"
+                class={`text-ghost whitespace-nowrap uppercase ${TITLE_CLASS}`}
                 data-work-title
               />
             ))}

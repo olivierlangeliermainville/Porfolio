@@ -27,7 +27,7 @@ export const projects = [
       { src: '/projects/lg2/carreer.mp4', alt: 'LG2 careers page, "Notre carburant c’est le talent"', ar: '16/9' },
       { src: '/projects/lg2/peek.mp4', alt: 'LG2 Peek, the story viewer of employee portraits', ar: '1588/1230' },
       {
-        src: '/projects/lg2/404.png',
+        src: '/projects/lg2/404.webp',
         alt: 'LG2 404 page, "Cette page est vide. Laisses ta marque." surrounded by hand drawn stickers',
         ar: '1/1'
       }
@@ -53,12 +53,12 @@ export const projects = [
     stack: 'Nuxt, Vue.js, TailwindCSS, Storyblok, GSAP, Lenis',
     media: [
       {
-        src: '/projects/flamingo/hero.png',
+        src: '/projects/flamingo/hero.webp',
         alt: 'Flamingo homepage, "Sur pattes depuis 1958" with an illustrated flamingo among flowers',
         ar: '1702/1091'
       },
       {
-        src: '/projects/flamingo/about.png',
+        src: '/projects/flamingo/about.webp',
         alt: 'Flamingo, "À savourer avec ceux que vous aimez", lifestyle photos with illustrated stickers',
         ar: '1602/1006'
       }
@@ -88,7 +88,7 @@ export const trials = {
           ar: '2902/1568'
         },
         {
-          src: '/trials/portfolio/heatmap.png',
+          src: '/trials/portfolio/heatmap.webp',
           alt: 'Portfolio version with a heatmap gradient shader, "Engineering digital art."',
           ar: '2934/1592'
         },
@@ -98,7 +98,7 @@ export const trials = {
           ar: '1/1'
         },
         {
-          src: '/trials/portfolio/olm.png',
+          src: '/trials/portfolio/olm.webp',
           alt: 'Portfolio version with a halftone dot background and a large "OLM" logotype',
           ar: '2460/1580'
         }
@@ -115,12 +115,12 @@ export const trials = {
       media: [
         { src: '/trials/env/env.mp4', alt: 'Walking through a 3D environment under a red sky', ar: '2924/1590' },
         {
-          src: '/trials/env/beacon.png',
+          src: '/trials/env/beacon.webp',
           alt: 'Dark rock formations in a grass field, beams of light falling from a red sky',
           ar: '2926/1592'
         },
         {
-          src: '/trials/env/wall.png',
+          src: '/trials/env/wall.webp',
           alt: '"The wall", a dark slab in the grass against a red and pink sky',
           ar: '1/1'
         }

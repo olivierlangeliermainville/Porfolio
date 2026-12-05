@@ -3,6 +3,7 @@ import '@/styles/global.css';
 import Head from '@/components/UI/Head.astro';
 import Nav from '@/components/UI/Nav.astro';
 import GridLines from '@/components/UI/GridLines.astro';
+import Grain from '@/components/UI/Grain.astro';
 import Shader from '@/components/UI/Shader.astro';
 import MediaViewer from '@/components/UI/MediaViewer.astro';
 ---
@@ -17,6 +18,7 @@ import MediaViewer from '@/components/UI/MediaViewer.astro';
       <slot />
     </main>
     <MediaViewer />
+    <Grain />
 
     <script>
       import { useFade } from '@/composables/useFade';

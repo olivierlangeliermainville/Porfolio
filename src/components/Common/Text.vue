@@ -12,8 +12,10 @@ const SIZE_CLASS = {
   mono: 'text-mono font-primary uppercase',
   caption: 'text-caption font-primary uppercase text-muted',
   // Very large type, the font-size is added where it's used: text-display for one line titles (see
-  // src/styles/fonts.css), or sized on their column for stacked letters
-  display: 'font-secondary leading-[0.75] font-normal tracking-[-0.05em]'
+  // src/styles/fonts.css), or sized on their column for stacked letters.
+  // Leading for Instrument Serif's metrics: with `pt-[0.053em]` where it's used, the ink (ascenders
+  // 0.743em, baseline) sits 0.06em from both edges of its box
+  display: 'font-secondary leading-[0.82] font-normal tracking-[-0.03em]'
 };
 
 /** Rich text defaults, Tailwind preflight strips them all */

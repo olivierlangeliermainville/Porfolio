@@ -12,7 +12,7 @@
 const GRIDS = '[class*="grid-layout-"], .grid-cols-subgrid';
 
 // Px of tolerance on an edge: the items 1px in from the grid lines (`mx-px`) count
-const TOLERANCE = 2;
+const TOLERANCE = 1;
 
 // While animating, how far around the screen the sections still follow, in screen heights
 const SCOPE_MARGIN = 1;

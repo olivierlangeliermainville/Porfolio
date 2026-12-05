@@ -20,7 +20,7 @@ export const profile = {
   initials: 'OLM',
   // The ` + ` splits it on 3 lines on mobile
   role: 'Creative dev + aspiring designer',
-  intro: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.',
+  intro: "I don't do static.",
   location: 'Montréal',
   // Time zone of the clock next to the location
   timeZone: 'America/Toronto',
@@ -60,7 +60,7 @@ export const about = {
   // Very large word behind the portrait, seen while it's narrow
   title: 'About',
   // A file in public/ or an imported file (see src/data/projects.js), `null` shows a grey placeholder
-  portrait: '/me.png',
+  portrait: '/me.webp',
   education: { degree: 'Computer science bachelor degree', school: 'University of Montreal' },
   // Short texts side by side under the portrait
   blocks: [
@@ -77,7 +77,7 @@ export const about = {
 
 // Contact section: the email and socials side by side, the title very large on one line under them
 export const contact = {
-  title: "Let's talk",
+  title: 'Let’s talk',
   // Short line above the email, `null` to hide it
   status: 'Available for work',
   statusLabel: 'Status',
@@ -104,10 +104,3 @@ export const nav = [
   { label: 'About', to: '#about' },
   { label: 'Contact', to: '#contact' }
 ];
-
-// Theme toggle in the nav: its label, and the name of each theme (the current one is shown)
-export const theme = {
-  label: 'Theme',
-  dark: 'Dark',
-  light: 'Light'
-};

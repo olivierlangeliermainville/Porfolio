@@ -17,20 +17,20 @@ const [roleStart, roleEnd] = profile.role.split(' + ');
     <div class="container-page grid-layout-12 items-center text-center @container md:text-left">
       <h1 class="sr-only">{profile.name}</h1>
 
-      <!-- The name: on one line on desktop, the initials stacked on mobile -->
+      <!-- The name: on one line in italic and as written on desktop, the initials stacked on mobile -->
       <Text
         hero-name-desktop
         size="display"
         text={profile.displayName}
         aria-hidden="true"
-        class="text-ghost select-none col-span-12 col-start-1 row-start-1 hidden pt-[0.015em] text-center text-display whitespace-nowrap uppercase md:block"
+        class="text-ghost select-none col-span-12 col-start-1 row-start-1 hidden pt-[0.053em] text-left text-display whitespace-nowrap italic md:block"
       />
       {[...profile.initials].map((letter, index) => (
         <Text
           size="display"
           text={letter}
           aria-hidden="true"
-          class="text-ghost col-span-12 col-start-1 py-[0.05em] text-[85cqw] md:hidden"
+          class="text-ghost col-span-12 col-start-1 pt-[0.053em] text-[85cqw] md:hidden"
           style={{ gridRowStart: index + 1 }}
         />
       ))}
@@ -84,18 +84,32 @@ const [roleStart, roleEnd] = profile.role.split(' + ');
       // wider than the plain text and must be fitted as it is
       const { chars } = SplitText.create(name, { type: 'chars' });
 
-      // Scales the font so the name spans its column exactly, whatever its length (the text width
-      // grows with the font-size). Measured on the letters' layout boxes, which ignore transforms:
-      // a measure of what's on screen would see the scaled down letters and blow up the font
+      // Scales the font so the name's ink spans its column exactly, whatever its length (the text
+      // width grows with the font-size). Measured on the letters' layout boxes, which ignore
+      // transforms: a measure of what's on screen would see the scaled down letters and blow up the
+      // font. The italic's ink doesn't match the boxes: the first letter's can start inside its box,
+      // the last one's lean past it. The canvas measures by how much, the first letter's margin lines
+      // the ink up (not a text-indent: the letters, blocks, would each inherit it)
       const firstChar = chars[0] as HTMLElement;
       const lastChar = chars.at(-1) as HTMLElement;
+      const context = document.createElement('canvas').getContext('2d');
       const fitName = () => {
         // Hidden on mobile
-        if (!name.clientWidth) return;
+        if (!name.clientWidth || !context) return;
 
-        const fontSize = parseFloat(getComputedStyle(name).fontSize);
-        const textWidth = lastChar.offsetLeft + lastChar.offsetWidth - firstChar.offsetLeft;
-        name.style.fontSize = `${(fontSize * name.clientWidth) / textWidth}px`;
+        const style = getComputedStyle(name);
+        const fontSize = parseFloat(style.fontSize);
+        context.font = `${style.fontStyle} ${style.fontWeight} ${fontSize}px ${style.fontFamily}`;
+        // Positive when the ink goes past the box
+        const overhangLeft = context.measureText(firstChar.textContent ?? '').actualBoundingBoxLeft;
+        const overhangRight =
+          context.measureText(lastChar.textContent ?? '').actualBoundingBoxRight - lastChar.offsetWidth;
+        const boxesWidth = lastChar.offsetLeft + lastChar.offsetWidth - firstChar.offsetLeft;
+        const inkWidth = boxesWidth + overhangLeft + overhangRight;
+
+        // In em: scales with the font-size
+        firstChar.style.marginLeft = `${overhangLeft / fontSize}em`;
+        name.style.fontSize = `${(fontSize * name.clientWidth) / inkWidth}px`;
       };
 
       // Fitted before the letters are measured, then again when the column resizes
@@ -153,16 +167,18 @@ const [roleStart, roleEnd] = profile.role.split(' + ');
         )
         .addLabel('letters')
         // 3. The letters drop in from the screen center out, the same reveal as the Work section's
-        //    info. The glyphs fit their boxes, the clip doesn't cut them
+        //    info. The leading fits the glyphs in their boxes' height (see <Text size="display"/>),
+        //    the italic leans past their sides: the clip leaves room there, and is removed after
         .fromTo(
           chars,
-          { yPercent: -100, clipPath: 'inset(100% 0% 0% 0%)' },
+          { yPercent: -100, clipPath: 'inset(100% -0.25em 0% -0.25em)' },
           {
             yPercent: 0,
-            clipPath: 'inset(0% 0% 0% 0%)',
+            clipPath: 'inset(0% -0.25em 0% -0.25em)',
             duration: 0.6,
             ease: 'expo.out',
-            stagger: (index) => (Math.abs(distances[index]) / maxDistance) * cascade
+            stagger: (index) => (Math.abs(distances[index]) / maxDistance) * cascade,
+            clearProps: 'clipPath'
           },
           'letters'
         )

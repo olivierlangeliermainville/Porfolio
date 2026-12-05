@@ -19,6 +19,15 @@ export default defineConfig({
       fallbacks: ['ui-monospace', 'monospace'],
       weights: [400, 500],
       styles: ['normal', 'italic']
+    },
+    // Single weight: bold is synthesized by the browser, avoid it
+    {
+      provider: fontProviders.google(),
+      name: 'Instrument Serif',
+      cssVariable: '--font-instrument-serif',
+      fallbacks: ['ui-serif', 'Georgia', 'serif'],
+      weights: [400],
+      styles: ['normal', 'italic']
     }
   ],
   vite: {

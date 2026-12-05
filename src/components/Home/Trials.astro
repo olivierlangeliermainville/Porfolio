@@ -10,13 +10,13 @@ import ProjectInfo from './ProjectInfo.astro';
 <section class="container-page grid-layout-12 pt-l" data-trials>
   <Text tag-name="h2" text={trials.title} class="sr-only" />
 
-  <ol class="col-span-12 flex flex-col gap-y-xl md:col-span-6 md:col-start-4 md:gap-y-xxl">
+  <ol class="col-span-12 max-md:mx-px max-md:bg-background flex flex-col gap-y-xl md:col-span-6 md:col-start-4 md:gap-y-xxl">
     {trials.items.map((item, index) => (
       <li class="group grid-layout-6 gap-y-xxs" data-trial>
         <!-- Sticks in the middle of the screen until the end of its entry. Its height (`--height`)
                is measured by the script below, the top stays below the nav when it's taller -->
         <div
-          class="col-span-6 self-start md:sticky md:top-[max(var(--spacing-nav),calc(50svh-var(--height,0px)/2))] md:col-span-3"
+          class="col-span-6 self-start md:ml-px md:sticky md:top-[max(var(--spacing-nav),calc(50svh-var(--height,0px)/2))] md:col-span-3"
           data-trial-sticky
         >
           <!-- Inverted while the block is stuck, like the active name in Work -->
@@ -28,7 +28,7 @@ import ProjectInfo from './ProjectInfo.astro';
         </div>
 
         <div class="col-span-6 flex flex-col gap-y-xxs md:col-span-3" data-media-group>
-          <ProjectInfo project={item} class="border-line mx-px border-t " />
+          <ProjectInfo project={item} class="border-line border-t md:mr-px" />
 
           {item.media?.map((media) => (
             <Image
@@ -36,7 +36,7 @@ import ProjectInfo from './ProjectInfo.astro';
               ar={media.ar}
               view-label={mediaViewer.openLabel}
               data-trial-media
-              class="mx-px grayscale transition-[filter] after:pointer-events-none after:absolute after:inset-0 after:border after:border-ghost duration-700 ease-out group-data-active:grayscale-0"
+              class="grayscale transition-[filter] after:pointer-events-none after:absolute after:inset-0 after:border after:border-ghost duration-700 ease-out group-data-active:grayscale-0"
             />
           ))}
         </div>

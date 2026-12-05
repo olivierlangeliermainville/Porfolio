@@ -5,9 +5,9 @@
  * Sizes scale linearly from their mobile value at 375px to their desktop value at 1440px, and stay
  * fixed outside that range: clamp(mobile, mobile + (desktop - mobile) * --fluid, desktop).
  *
- * The primary font is downloaded at build time and self-hosted (see `fonts` in astro.config.mjs),
- * the secondary is loaded from Google Fonts at runtime (see UI/Head.astro). To swap them, change those and the
- * families below.
+ * Both fonts are downloaded at build time and self-hosted (see `fonts` in astro.config.mjs): the
+ * mono as primary, the serif as secondary. To swap them, change those and
+ * the families below.
  */
 :root {
   /* 0px at a 375px viewport, 1px at 1440px: multiplied by a px difference, gives the fluid part */
@@ -17,7 +17,7 @@
 @theme {
   /* Set by <Font/>, it already includes the fallbacks */
   --font-primary: var(--font-dm-mono);
-  --font-secondary: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-secondary: var(--font-instrument-serif);
 
   /* Primary font */
   --text-heading-1: clamp(calc((56 / 16) * 1rem), calc((56 / 16) * 1rem + 88 * var(--fluid)), calc((144 / 16) * 1rem));

@@ -1,63 +1,46 @@
 /*
- * Palette. Components use the roles (background, foreground, primary...), not the raw colors,
- * so re-theming the site means changing the values here only.
+ * Palette: black and white, four neutral greys, with film grain (UI/Grain.astro). The Shader draws
+ * its glyphs from the light grey to ink through the mid grey, from the raw colors.
  *
- * Dark is the default. The light theme overrides the roles under [data-theme="light"] on <html>,
- * set before the first paint by the script in UI/Head.astro and switched by the toggle in UI/Nav.astro.
- * Use the `light:` variant for anything else that differs, ex: light:hidden.
+ * Components use the roles (background, foreground, muted...), not the raw colors. Each role is a
+ * raw color of its own: re-theming the site means changing the values here only.
  */
 @theme static {
   --color-*: initial;
   --color-transparent: transparent;
   --color-current: currentColor;
 
-  /* Raw colors */
-  --color-charcoal: #272727;
-  --color-white: #f4f4f4;
-  --color-ink: #2b2b2b;
-  --color-paper: #f1f1eb;
+  /* Raw colors, light to dark. Contrast on paper in brackets */
+  --color-paper: #f4f4f4;
+  /* (1.6:1) lines and the big titles */
+  --color-light: #d4d4d4;
+  /* (4.9:1) small text, and paper text over it */
+  --color-mid: #6b6b6b;
+  /* (18:1) */
+  --color-ink: #0a0a0a;
 
   /* Page */
-  --color-background: var(--color-charcoal);
-  --color-foreground: var(--color-white);
+  --color-background: var(--color-paper);
+  --color-foreground: var(--color-ink);
   /* Secondary text, captions */
-  --color-muted: rgb(244 244 244 / 0.55);
-  --color-border: rgb(244 244 244 / 0.2);
+  --color-muted: var(--color-mid);
+  --color-border: var(--color-mid);
   /* Lighter lines: the background grid and the section dividers */
-  --color-line: rgb(244 244 244 / 0.12);
+  --color-line: var(--color-light);
   /* The very large type behind content, ex: the name in the hero */
-  --color-ghost: #323232;
-  --color-focus: var(--color-white);
+  --color-ghost: var(--color-light);
+  --color-focus: var(--color-ink);
 
-  /* Buttons */
-  --color-primary: var(--color-white);
-  --color-on-primary: var(--color-charcoal);
-  --color-accent: var(--color-white);
-  --color-on-accent: var(--color-charcoal);
+  /* Buttons and the black rows */
+  --color-primary: var(--color-ink);
+  --color-on-primary: var(--color-paper);
+  --color-accent: var(--color-mid);
+  --color-on-accent: var(--color-paper);
 
   /* Shown behind images before they load */
-  --color-placeholder: #333333;
+  --color-placeholder: var(--color-light);
 }
 
 :root {
-  color-scheme: dark;
-}
-
-:root[data-theme='light'] {
   color-scheme: light;
-
-  --color-background: var(--color-paper);
-  --color-foreground: var(--color-ink);
-  --color-muted: rgb(43 43 43 / 0.6);
-  --color-border: rgb(43 43 43 / 0.2);
-  --color-line: rgb(43 43 43 / 0.16);
-  --color-ghost: #e4e4dc;
-  --color-focus: var(--color-ink);
-
-  --color-primary: var(--color-ink);
-  --color-on-primary: var(--color-paper);
-  --color-accent: var(--color-ink);
-  --color-on-accent: var(--color-paper);
-
-  --color-placeholder: #e2e2da;
 }

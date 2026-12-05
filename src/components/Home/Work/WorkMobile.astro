@@ -36,7 +36,9 @@ import ProjectInfo from '../ProjectInfo.astro';
 <ol class="mt-xxs flex flex-col gap-y-xl pb-[calc(var(--band-height,0px)+var(--spacing-xl))] md:hidden">
   {projects.map((project, index) => (
     <li class="group" data-work-mobile-project>
-      <NameRow title={project.title} index={index} invert />
+      <div class="mx-px!">
+        <NameRow title={project.title} index={index} invert class="" />
+      </div>
 
       <div class="border-ghost overflow-hidden border-x bg-background px-page-x">
         {project.media?.length > 0 && (
@@ -75,7 +77,7 @@ import ProjectInfo from '../ProjectInfo.astro';
         )}
       </div>
 
-      <ProjectInfo project={project} class="border-line mx-px mt-xxs border-y bg-background pb-xxs" />
+      <ProjectInfo project={project} class="border-line mx-px border-t pb-xxs" />
     </li>
   ))}
 </ol>

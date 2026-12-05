@@ -25,11 +25,12 @@ const LINES = [
   </div>
 </div>
 
-<!-- Over the content, unlike the others: spread apart they cross the white blocks (Work, Trials)
-     that the other lines run between. 2px wider than the gutter: the lines sit just outside it,
-     like the cells' borders -->
+<!-- Over the content on desktop, unlike the others: spread apart they cross the white blocks (Work,
+     Trials) that the other lines run between. Behind it on mobile, like the others: the content runs
+     across the center there. 2px wider than the gutter: the lines sit just outside it, like the
+     cells' borders -->
 <div
-  class="border-line pointer-events-none fixed inset-y-0 left-1/2 z-30 w-[calc(max(var(--spacing-gutter),var(--grid-center,0px))+2px)] -translate-x-1/2 border-x"
+  class="border-line pointer-events-none fixed inset-y-0 left-1/2 -z-10 w-[calc(max(var(--spacing-gutter),var(--grid-center,0px))+2px)] -translate-x-1/2 border-x md:z-30"
   aria-hidden="true"
   data-grid-center
 />

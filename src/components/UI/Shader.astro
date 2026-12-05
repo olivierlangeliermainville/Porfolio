@@ -3,14 +3,16 @@
  * A full screen WebGL canvas, fixed behind everything (under the GridLines), drawing a grid of
  * glyphs from the `public/shader.png` sprite: 10 glyphs side by side (each width / 10), from the
  * emptiest to the fullest. The fragment shader computes a value from 0 to 1 per cell and shows the
- * matching glyph, in the foreground color, over the transparent canvas.
+ * matching glyph over the transparent canvas, colored along the palette's greys (raw colors of
+ * colors.css): light, mid, dark. The waves stay light, the pointer trail is dark at the cursor and
+ * pales as it fades.
  *
  * The cells follow the GridLines overlay: they fill its blocks (3 columns on desktop, 6 on
  * mobile), leave its gutters empty, and the center gutter widens with --grid-center. Each block
  * fits a whole number of square cells, about CELL px wide, starting from the top of the screen.
  *
  * Uniforms: uTime (s), uResolution (device px), uTrail and uAge (where the pointer passed, in
- * screen heights from the center, and how faded each point is), uDpr, uSprite, uColor, and the grid in css px: uGutter, uCenter, uPageX, uSpan. Renders a single frame when
+ * screen heights from the center, and how faded each point is), uDpr, uSprite, uLight, uMid, uDark, and the grid in css px: uGutter, uCenter, uPageX, uSpan. Renders a single frame when
  * motion is reduced, pauses while the tab is hidden.
  */
 ---
@@ -61,7 +63,9 @@
     uniform float uAge[TRAIL];  // How old each point is, 0 (just now) to 1 (faded out)
     uniform float uDpr;         // Device pixel ratio used for the canvas
     uniform sampler2D uSprite;  // The glyphs, side by side
-    uniform vec3 uColor;        // Glyph color
+    uniform vec3 uLight;        // The glyphs' colors, from light to dark
+    uniform vec3 uMid;
+    uniform vec3 uDark;
     uniform bool uCells;        // Draws the glyph cells, or the raw value
     uniform float uGutter;      // Grid gutter, css px
     uniform float uCenter;      // Center gutter, css px: the gutter, or wider (--grid-center)
@@ -71,8 +75,9 @@
     const float GLYPHS = 10.0;
     const float COLUMNS = 12.0;
     const float CELL = 14.0;    // Target cell size, in css px
-    const float OPACITY = 0.17;       // The waves
-    const float TRAIL_OPACITY = 0.1;  // The pointer trail, at its fullest
+    const float OPACITY = 0.7;        // The waves
+    const float TRAIL_OPACITY = 0.55; // The pointer trail, at its fullest
+    const float WAVE_TONE = 0.35;     // How far down the gradient the waves go, at their fullest
 
     // Distance from p to the segment a-b, and how far along it (0 at a, 1 at b)
     vec2 segment(vec2 p, vec2 a, vec2 b) {
@@ -102,21 +107,28 @@
     }
 
     // Template: mostly empty, faint slow waves (only the first glyphs: dots and ticks), fuller and
-    // darker glyphs along the pointer trail. Returns the glyph (0 to 1) and the opacity, uv in screen
-    // heights from the center
-    vec2 value(vec2 uv) {
+    // darker glyphs along the pointer trail. Returns the glyph (0 to 1), the opacity and the tone
+    // (0 light to 1 dark), uv in screen heights from the center
+    vec3 value(vec2 uv) {
       float waves = 0.5 + 0.5 * sin(uv.x * 4.0 + uTime * 0.3) * cos(uv.y * 3.0 - uTime * 0.2);
+      float wave = smoothstep(0.5, 1.0, waves);
       float pointer = trail(uv);
-      float glyph = clamp(smoothstep(0.5, 1.0, waves) * 0.3 + pointer, 0.0, 1.0);
-      return vec2(glyph, mix(OPACITY, TRAIL_OPACITY, pointer));
+      float glyph = clamp(wave * 0.3 + pointer, 0.0, 1.0);
+      float tone = max(wave * WAVE_TONE, pointer);
+      return vec3(glyph, mix(OPACITY, TRAIL_OPACITY, pointer), tone);
+    }
+
+    // Light, mid halfway, dark
+    vec3 gradient(float tone) {
+      return tone < 0.5 ? mix(uLight, uMid, tone * 2.0) : mix(uMid, uDark, tone * 2.0 - 1.0);
     }
 
     void main() {
       if (!uCells) {
         vec2 uv = (gl_FragCoord.xy - 0.5 * uResolution) / uResolution.y;
-        vec2 v = value(uv);
+        vec3 v = value(uv);
         float raw = v.x * v.y;
-        gl_FragColor = vec4(uColor * raw, raw);
+        gl_FragColor = vec4(gradient(v.z) * raw, raw);
         return;
       }
 
@@ -153,7 +165,7 @@
       // The value is sampled once per cell, at its center, so the whole cell shows one glyph
       vec2 center = vec2(blockLeft + (cellId.x + 0.5) * size, (cellId.y + 0.5) * size);
       vec2 uv = (vec2(center.x * uDpr, uResolution.y - center.y * uDpr) - 0.5 * uResolution) / uResolution.y;
-      vec2 v = value(uv);
+      vec3 v = value(uv);
       float index = min(floor(v.x * GLYPHS), GLYPHS - 1.0);
 
       // local is top down, like the sprite's rows
@@ -161,7 +173,7 @@
       float mask = texture2D(uSprite, spriteUv).r * v.y;
 
       // Premultiplied alpha: the page background shows through
-      gl_FragColor = vec4(uColor * mask, mask);
+      gl_FragColor = vec4(gradient(v.z) * mask, mask);
     }
   `;
 
@@ -197,7 +209,9 @@
       age: gl.getUniformLocation(program, 'uAge'),
       dpr: gl.getUniformLocation(program, 'uDpr'),
       sprite: gl.getUniformLocation(program, 'uSprite'),
-      color: gl.getUniformLocation(program, 'uColor'),
+      light: gl.getUniformLocation(program, 'uLight'),
+      mid: gl.getUniformLocation(program, 'uMid'),
+      dark: gl.getUniformLocation(program, 'uDark'),
       cells: gl.getUniformLocation(program, 'uCells'),
       gutter: gl.getUniformLocation(program, 'uGutter'),
       center: gl.getUniformLocation(program, 'uCenter'),
@@ -213,13 +227,16 @@
 
     gl.uniform1i(uniforms.cells, CELLS ? 1 : 0);
 
-    // The foreground token, a hex color (see colors.css), read again when the theme changes
-    const setColor = () => {
-      const hex = getComputedStyle(document.documentElement).getPropertyValue('--color-foreground').trim();
+    // The palette's raw colors, hex (see colors.css)
+    const rootStyle = getComputedStyle(document.documentElement);
+    const setColor = (uniform: WebGLUniformLocation | null, name: string) => {
+      const hex = rootStyle.getPropertyValue(`--color-${name}`).trim();
       const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-      gl.uniform3f(uniforms.color, rgb[0], rgb[1], rgb[2]);
+      gl.uniform3f(uniform, rgb[0], rgb[1], rgb[2]);
     };
-    setColor();
+    setColor(uniforms.light, 'light');
+    setColor(uniforms.mid, 'mid');
+    setColor(uniforms.dark, 'ink');
 
     // The pointer, in screen heights from the center (the shader's uv), and where it passed: x, y
     // pairs and the time of each, newest first. Never passed: already faded. `left`: the pointer
@@ -323,13 +340,6 @@
       if (!event.relatedTarget) pointer.left = true;
     });
     window.addEventListener('blur', () => (pointer.left = true));
-
-    // The theme toggle (UI/Nav.astro) flips data-theme on <html>: rendered right away, in case the
-    // loop is paused (reduced motion)
-    new MutationObserver(() => {
-      setColor();
-      render();
-    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
     // The sprite isn't a power of 2: no mipmaps, clamped edges (required by WebGL 1)
     const image = new Image();

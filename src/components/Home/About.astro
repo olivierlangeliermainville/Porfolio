@@ -17,7 +17,7 @@ const titleHalves = [about.title.slice(0, half), about.title.slice(half)];
   </div>
 
   <div
-    class="border-line relative grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center overflow-hidden border-y bg-background [--portrait-large:calc(var(--text-display)*0.8)] [--portrait-small:10px]"
+    class="border-line relative grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center overflow-hidden border-y bg-background [--portrait-large:calc(var(--text-display)*0.86)] [--portrait-small:10px]"
     data-portrait-band
   >
     <h2 class="sr-only">{about.title}</h2>
@@ -26,7 +26,7 @@ const titleHalves = [about.title.slice(0, half), about.title.slice(half)];
         size="display"
         text={titleHalf}
         aria-hidden="true"
-        class={`text-ghost row-start-1 translate-y-[0.016em] text-display leading-0! whitespace-nowrap uppercase select-none ${
+        class={`text-ghost row-start-1 translate-y-[0.023em] text-display leading-0! whitespace-nowrap select-none ${
           index === 0 ? 'col-start-1 justify-self-end pr-[0.06em]' : 'col-start-3 justify-self-start pl-[0.06em]'
         }`}
       />
