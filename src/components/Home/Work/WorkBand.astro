@@ -1,16 +1,17 @@
 ---
 
 import { projects, trials } from '@/data/projects';
-import { work } from '@/data/site';
+import { profile, work } from '@/data/site';
 import { formatIndex } from '@/lib/format';
 import Text from '@/components/Common/Text.vue';
 
 const titles = [...projects.map((project) => project.title), trials.title];
 
-// Every title is one line high (1lh), the band too. The leading fits Instrument Serif's ascenders
-// (0.743em) and descenders (0.215em, g Q J) with 0.06em to spare on each side; the font puts them
-// low in the line, the translate centers them. As much room on the sides
-const TITLE_CLASS = 'block w-max px-[0.06em] leading-[1]!';
+// The band's window takes the shown title's ink, from its tallest letter to its lowest tail, and
+// centers it (see scripts/band.js). 0.06em of room on the sides. Upright, unlike the other display
+// titles. Apart in the strip (a margin, outside the box), so no ascender or descender of the next
+// and previous ones shows in the window
+const TITLE_CLASS = 'block w-max px-[0.06em] mb-[0.5em] leading-[1]! not-italic!';
 
 const numbers = ['00', ...projects.map((_, index) => formatIndex(index)), '  '];
 const digitStrips = [...numbers[0]].map((_, position) =>
@@ -20,7 +21,8 @@ const digitStrips = [...numbers[0]].map((_, position) =>
 );
 ---
 
-<div class="pointer-events-none contents md:absolute md:inset-0 md:z-50 md:block md:px-page-x">
+<!-- Desktop only: mobile has no band at the bottom of the screen -->
+<div class="pointer-events-none hidden md:absolute md:inset-0 md:z-50 md:block md:px-page-x">
   <div
     class="pointer-events-none sticky top-[calc(100svh-10rem)] z-50 block md:mt-(--band-offset,0px)"
     data-work-band
@@ -28,8 +30,9 @@ const digitStrips = [...numbers[0]].map((_, position) =>
   >
   <div class="grid-layout-12">
     <div class="col-span-12 grid grid-cols-subgrid max-md:gap-x-0 md:col-span-9 items-end">
-      <div class="border-ghost max-md:bg-background max-md:border-r col-span-3 mx-px flex items-end  py-xxs max-md:mr-0 max-md:border-y">
-        <div class="text-ghost h-[1em] overflow-hidden text-display ">
+      <!-- Positioned and isolated for the pixels' canvas (lib/pixelText), between its background and the digits -->
+      <div class="border-light max-md:bg-paper max-md:border-r relative isolate col-span-3 mx-px flex items-end  py-xxs max-md:mr-0 max-md:border-y" data-work-index-cell>
+        <div class="text-ghost h-[1em] overflow-hidden text-display " data-work-index-window>
           <!-- After the last project the number rolls away, to blank. Steps of 1em, the digits'
                ink centered in each (leading-[1.065] for Instrument Serif's metrics) -->
           <div class="flex pr-5" data-work-index>
@@ -39,7 +42,7 @@ const digitStrips = [...numbers[0]].map((_, position) =>
                   <Text
                     size="display"
                     text={digit.trim() || ' '}
-                    class="block h-[1em] leading-[1.065]! tabular-nums italic"
+                    class="block h-[1em] leading-[1.065]! tabular-nums not-italic!"
                     data-from={from}
                   />
                 ))}
@@ -49,17 +52,22 @@ const digitStrips = [...numbers[0]].map((_, position) =>
         </div>
       </div>
 
-      <div class="border-line col-span-9 mx-px flex items-end border-y bg-background max-md:ml-0 md:col-span-6 h-fit" data-work-band-label>
-        <div class="h-0 min-w-0 flex-1 overflow-hidden" data-work-titles>
+      <div class="border-light col-span-9 mx-px flex items-end border-y bg-paper max-md:ml-0 md:col-span-6 h-fit" data-work-band-label>
+        <div class="h-0 min-w-0 flex-1 overflow-hidden " data-work-titles>
           <div class="relative flex flex-col items-start" data-work-title-strip>
-            <span class={TITLE_CLASS} data-work-title>
-              &nbsp;
-            </span>
+            <!-- Before the first project (00): the hero's name, in medium like there. On desktop it
+                 comes in from the hero's in pixels (Home/heroHandoff.js) -->
+            <Text
+              size="display"
+              text={profile.displayName}
+              class={`text-ghost whitespace-nowrap leading-none font-medium ${TITLE_CLASS}`}
+              data-work-title
+            />
             {titles.map((title) => (
               <Text
                 size="display"
                 text={title}
-                class={`text-ghost whitespace-nowrap uppercase ${TITLE_CLASS}`}
+                class={`text-ghost whitespace-nowrap leading-none ${TITLE_CLASS}`}
                 data-work-title
               />
             ))}
@@ -69,7 +77,7 @@ const digitStrips = [...numbers[0]].map((_, position) =>
     </div>
 
     <div class="relative col-span-3 hidden md:block">
-      <div class="border-line absolute inset-x-0 bottom-0 mx-px flex items-baseline justify-between gap-xs border-y bg-background p-xxxs">
+      <div class="border-light absolute inset-x-0 bottom-0 mx-px flex items-baseline justify-between gap-xs border-y bg-paper p-xxxs">
         <Text size="caption" text={work.columns.media} />
         <Text size="mono" text="" class="tabular-nums" data-work-media-count />
       </div>

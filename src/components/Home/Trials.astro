@@ -1,45 +1,79 @@
 ---
+/**
+ * The trials: a grid of cards, one per column (four across on desktop), each linking to the
+ * trial's page (pages/trials/[slug].astro). A card is its name row, all its media stacked (the
+ * first one shown, its cover), a bar per media under them (the one shown in ink), its year and
+ * which media is shown (`01/04`).
+ * Under the cursor (or focused, or as it crosses the middle of the screen without a mouse) its
+ * name inverts like the active one in Work. Moving the cursor across the card flips through its
+ * media like a contact sheet: each one takes an equal slice of its width, left to right. Without
+ * a mouse, or focused, it steps through them on its own. Each flip is in pixels: the media shown
+ * breaks into growing blocks (lib/pixels), the next one comes in from them to sharp. The shown
+ * media's video plays, paused the rest of the time. Unlike the Work media, the cursor leaves them
+ * sharp: the flip is the card's only pixels, so what's looked at stays readable. Flat on purpose: the cylinder is What I do's, right after (Capabilities.astro),
+ * so it isn't seen twice in a row
+ */
 import { trials } from '@/data/projects';
-import { mediaViewer } from '@/data/site';
+import { projectInfo, trialPage } from '@/data/site';
 import Image from '@/components/Common/Image.vue';
 import Text from '@/components/Common/Text.vue';
+import { formatIndex, padNumber } from '@/lib/format';
 import NameRow from './NameRow.astro';
-import ProjectInfo from './ProjectInfo.astro';
 ---
 
-<section class="container-page grid-layout-12 pt-l" data-trials>
-  <Text tag-name="h2" text={trials.title} class="sr-only" />
+<section id="trials" class="container-page grid-layout-12 gap-y-xl pt-l" data-trials>
+  <!-- Mobile: shown like Work's heading (WorkMobile). Desktop: the Work band rolls to it, read only by screen readers here -->
+  <Text tag-name="h2" text={trials.title} class="text-mid col-span-6 mr-cell text-end normal-case! md:sr-only" />
 
-  <ol class="col-span-12 max-md:mx-px max-md:bg-background flex flex-col gap-y-xl md:col-span-6 md:col-start-4 md:gap-y-xxl">
+  <ol class="col-span-12 grid-layout-12 gap-y-xl">
     {trials.items.map((item, index) => (
-      <li class="group grid-layout-6 gap-y-xxs" data-trial>
-        <!-- Sticks in the middle of the screen until the end of its entry. Its height (`--height`)
-               is measured by the script below, the top stays below the nav when it's taller -->
-        <div
-          class="col-span-6 self-start md:ml-px md:sticky md:top-[max(var(--spacing-nav),calc(50svh-var(--height,0px)/2))] md:col-span-3"
-          data-trial-sticky
+      <li class="col-span-12 sm:col-span-6 md:col-span-3">
+        <a
+          href={`/trials/${item.slug}`}
+          aria-label={`${trialPage.openLabel}: ${item.title}`}
+          class="group flex flex-col gap-y-xxs mx-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          data-trial
         >
-          <!-- Inverted while the block is stuck, like the active name in Work -->
           <NameRow title={item.title} index={index} invert />
 
-          {item.description && (
-            <Text tag-name="p" size="mono" html text={item.description} class="block px-cell pt-xxs" />
+          {item.media?.length > 0 && (
+            <div class="relative aspect-4/3" data-trial-media>
+              {item.media.map((media, mediaIndex) => (
+                <Image
+                  image={media}
+                  class={mediaIndex > 0 ? 'absolute! inset-0 invisible' : 'absolute! inset-0'}
+                  data-trial-frame
+                />
+              ))}
+            </div>
           )}
-        </div>
 
-        <div class="col-span-6 flex flex-col gap-y-xxs md:col-span-3" data-media-group>
-          <ProjectInfo project={item} class="border-line border-t md:mr-px" />
+          <!-- On every card, hidden with a single media: they keep the same height -->
+          {item.media?.length > 0 && (
+            <div class={`flex gap-px ${item.media.length > 1 ? '' : 'invisible'}`} aria-hidden="true">
+              {item.media.map((_, mediaIndex) => (
+                <span
+                  class="border-light data-current:border-ink flex-1 border-t-2 transition-colors duration-(--duration-fast) motion-reduce:transition-none"
+                  data-current={mediaIndex === 0 ? '' : undefined}
+                  data-trial-bar
+                />
+              ))}
+            </div>
+          )}
 
-          {item.media?.map((media) => (
-            <Image
-              image={media}
-              ar={media.ar}
-              view-label={mediaViewer.openLabel}
-              data-trial-media
-              class="grayscale transition-[filter] after:pointer-events-none after:absolute after:inset-0 after:border after:border-ghost duration-700 ease-out group-data-active:grayscale-0"
-            />
-          ))}
-        </div>
+          <div class="border-light flex items-baseline justify-between gap-xs border-b p-xxxs">
+            <span class="flex items-baseline gap-xs">
+              <Text size="caption" text={projectInfo.yearLabel} />
+              <Text size="mono" text={String(item.year)} />
+            </span>
+            {item.media?.length > 1 && (
+              <span class="text-mid" aria-hidden="true">
+                <Text size="mono" text={formatIndex(0)} data-trial-count />
+                <Text size="mono" text={`/${padNumber(item.media.length)}`} />
+              </span>
+            )}
+          </div>
+        </a>
       </li>
     ))}
   </ol>
@@ -49,83 +83,181 @@ import ProjectInfo from './ProjectInfo.astro';
   import gsap from 'gsap';
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
   import { prefersReducedMotion } from '@/lib/motion';
-  import { createPixels, getColorTiming, MEDIA_PIXEL_MAX } from '@/lib/pixels';
+  import { formatIndex } from '@/lib/format';
+  import { createPixels } from '@/lib/pixels';
   import { slideInvert } from './Work/scripts/invert';
 
   gsap.registerPlugin(ScrollTrigger);
 
+  // ─── Flip ───────────────────────────────────────────────────────────────────────────────────
+  // Without a mouse, or focused: how long each media stays before the next one, in ms
+  const STEP_DURATION = 1400;
+  // The blocks a media breaks into before the next one shows, in screen px
+  const FLIP_PIXEL = 28;
+  // The media shown breaking up, then the next one resolving. Durations in seconds
+  const FLIP_OUT_DURATION = 0.2;
+  const FLIP_OUT_EASE = 'power2.in';
+  const FLIP_IN_DURATION = 0.5;
+  const FLIP_IN_EASE = 'power2.out';
+
+  // Each video is paused on this frame until it's shown (the first ones are often blank).
+  // The frame rate isn't known in the page: VIDEO_FPS is assumed
+  const POSTER_FRAME = 20;
+  const VIDEO_FPS = 30;
+
   const section = document.querySelector<HTMLElement>('[data-trials]');
-  const trials = [...document.querySelectorAll<HTMLElement>('[data-trial]')];
-  const stickies = trials.map((trial) => trial.querySelector<HTMLElement>('[data-trial-sticky]')!);
-  const inverts = trials.map((trial) => trial.querySelector<HTMLElement>('[data-name-row-invert]')!);
+  // Every media of every trial, in order: the pixels draw each one
+  const frames = [...document.querySelectorAll<HTMLElement>('[data-trial-frame]')];
+  // Their block size: 0 sharp, more while they flip
+  const sizes = frames.map(() => 0);
+  const pixels = createPixels(frames, { cursor: false });
+  const drawFrame = (index: number) => pixels.draw(index, sizes[index], frames[index].getBoundingClientRect().width);
 
-  // The sticky top centers each block: it needs the block's height, which depends on its text
-  const observer = new ResizeObserver((entries) => {
-    for (const entry of entries) {
-      (entry.target as HTMLElement).style.setProperty('--height', `${entry.borderBoxSize[0].blockSize}px`);
-    }
+  const cards = [...document.querySelectorAll<HTMLElement>('[data-trial]')].map((element) => {
+    const cardFrames = [...element.querySelectorAll<HTMLElement>('[data-trial-frame]')];
+    return {
+      element,
+      invert: element.querySelector<HTMLElement>('[data-name-row-invert]')!,
+      media: element.querySelector<HTMLElement>('[data-trial-media]'),
+      count: element.querySelector<HTMLElement>('[data-trial-count]'),
+      bars: [...element.querySelectorAll<HTMLElement>('[data-trial-bar]')],
+      // Its media's indexes in `frames`
+      indexes: cardFrames.map((frame) => frames.indexOf(frame)),
+      videos: cardFrames.map((frame) => frame.querySelector('video')),
+      // The media shown, and the one it's flipping to
+      current: 0,
+      target: 0,
+      phase: null as 'out' | 'in' | null,
+      tween: null as gsap.core.Tween | null,
+      timer: 0
+    };
   });
-  stickies.forEach((sticky) => observer.observe(sticky));
+  type Card = (typeof cards)[number];
 
-  /**
-   * An entry is in color and sharp only while its name block is stuck: grey and pixelated before
-   * it sticks and again once it's pushed out at the end of the entry. On mobile, nothing sticks:
-   * it's while the entry crosses the middle of the screen, like Work
-   */
-  const mediaItems = [...document.querySelectorAll<HTMLElement>('[data-trial-media]')];
-  const itemTrials = mediaItems.map((item) => trials.findIndex((trial) => trial.contains(item)));
-  const pixels = createPixels(mediaItems);
-  // Per entry, 1 pixelated, 0 sharp
-  const mixes = trials.map(() => ({ value: 1 }));
-  const actives = trials.map(() => false);
+  cards.forEach((card) =>
+    card.videos.forEach((video) => {
+      if (!video) return;
+      video.autoplay = false;
+      video.pause();
+      const showPoster = () => {
+        video.currentTime = Math.min(POSTER_FRAME / VIDEO_FPS, video.duration || Infinity);
+      };
+      if (video.readyState >= 1) showPoster();
+      else video.addEventListener('loadedmetadata', showPoster, { once: true });
+    })
+  );
 
-  const pixelate = () =>
-    mediaItems.forEach((item, itemIndex) => {
-      const mix = mixes[itemTrials[itemIndex]]?.value ?? 1;
-      pixels.draw(itemIndex, mix * MEDIA_PIXEL_MAX, item.getBoundingClientRect().width);
-    });
+  const isActive = (card: Card) => card.element.hasAttribute('data-active');
 
-  const isStuck = (trial: HTMLElement, sticky: HTMLElement) => {
-    const { top, bottom } = trial.getBoundingClientRect();
-    const style = getComputedStyle(sticky);
-    if (style.position !== 'sticky') {
-      const line = window.innerHeight / 2;
-      return top <= line && bottom >= line;
-    }
-    // Stuck from when the entry's top reaches the sticky top until its bottom pushes the block up
-    const stickyTop = parseFloat(style.top);
-    return top <= stickyTop && bottom > stickyTop + sticky.offsetHeight;
+  /** Shows its media `index` in place of the current one, right away */
+  const swap = (card: Card, index: number) => {
+    const from = card.indexes[card.current];
+    const to = card.indexes[index];
+    frames[from].classList.add('invisible');
+    card.videos[card.current]?.pause();
+    sizes[from] = 0;
+    drawFrame(from);
+    frames[to].classList.remove('invisible');
+    if (isActive(card)) card.videos[index]?.play().catch(() => {});
+    card.bars[card.current]?.toggleAttribute('data-current', false);
+    card.bars[index]?.toggleAttribute('data-current', true);
+    card.current = index;
+    if (card.count) card.count.textContent = formatIndex(index);
   };
 
-  const update = (animate: boolean) => {
-    const isAnimated = animate && !prefersReducedMotion();
-    trials.forEach((trial, index) => {
-      const active = isStuck(trial, stickies[index]);
-      if (active === actives[index]) return;
-      actives[index] = active;
-      trial.toggleAttribute('data-active', active);
-      // The name row: in from the left as it sticks, out to the right as it's pushed away
-      slideInvert(inverts[index], active, isAnimated);
-      gsap.to(mixes[index], {
-        value: active ? 0 : 1,
-        ...getColorTiming(active, isAnimated),
-        overwrite: true,
-        onUpdate: pixelate
+  /** Tweens a media's block size, drawn as it goes */
+  const tweenSize = (frameIndex: number, size: number, duration: number, ease: string, onComplete: () => void) => {
+    const proxy = { size: sizes[frameIndex] };
+    return gsap.to(proxy, {
+      size,
+      duration,
+      ease,
+      onUpdate: () => {
+        sizes[frameIndex] = proxy.size;
+        drawFrame(frameIndex);
+      },
+      onComplete
+    });
+  };
+
+  /**
+   * Flips to its media `index` in pixels. Asked again mid-flip: breaking up, it goes on to the new
+   * one; resolving, it breaks up again from where it is. Quick scrubs skip the media in between
+   */
+  const flipTo = (card: Card, index: number) => {
+    card.target = index;
+    if (card.phase === 'out') return;
+    if (card.phase === null && index === card.current) return;
+    card.tween?.kill();
+    if (prefersReducedMotion()) {
+      card.phase = null;
+      swap(card, index);
+      return;
+    }
+
+    card.phase = 'out';
+    card.tween = tweenSize(card.indexes[card.current], FLIP_PIXEL, FLIP_OUT_DURATION, FLIP_OUT_EASE, () => {
+      if (card.target !== card.current) swap(card, card.target);
+      const to = card.indexes[card.current];
+      sizes[to] = Math.max(sizes[to], FLIP_PIXEL);
+      card.phase = 'in';
+      card.tween = tweenSize(to, 0, FLIP_IN_DURATION, FLIP_IN_EASE, () => {
+        card.phase = null;
+        card.tween = null;
+        if (card.target !== card.current) flipTo(card, card.target);
       });
     });
   };
 
+  const setActive = (card: Card, active: boolean, { step = false } = {}) => {
+    if (isActive(card) === active) return;
+    card.element.toggleAttribute('data-active', active);
+    slideInvert(card.invert, active, !prefersReducedMotion());
+    clearInterval(card.timer);
+    if (active) {
+      card.videos[card.current]?.play().catch(() => {});
+      if (step && card.indexes.length > 1 && !prefersReducedMotion()) {
+        card.timer = window.setInterval(() => flipTo(card, (card.target + 1) % card.indexes.length), STEP_DURATION);
+      }
+    } else {
+      card.videos[card.current]?.pause();
+      // Back to its cover
+      flipTo(card, 0);
+    }
+  };
+
+  // With a mouse: under the cursor, its x picks the media. Without: while it crosses the middle of
+  // the screen. Focused: either way
+  const hasHover = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  cards.forEach((card) => {
+    card.element.addEventListener('focus', () => setActive(card, true, { step: true }));
+    card.element.addEventListener('blur', () => setActive(card, false));
+    if (hasHover) {
+      card.element.addEventListener('pointerenter', () => setActive(card, true));
+      card.element.addEventListener('pointerleave', () => setActive(card, false));
+      card.element.addEventListener('pointermove', (event) => {
+        const rect = (card.media ?? card.element).getBoundingClientRect();
+        const share = gsap.utils.clamp(0, 0.9999, (event.clientX - rect.left) / rect.width);
+        flipTo(card, Math.floor(share * card.indexes.length));
+      });
+    } else {
+      ScrollTrigger.create({
+        trigger: card.element,
+        start: 'top 50%',
+        end: 'bottom 50%',
+        onToggle: (self) => setActive(card, self.isActive, { step: true })
+      });
+    }
+  });
+
+  // The pixels measured again, and redrawn, after a resize
   if (section) {
     ScrollTrigger.create({
       trigger: section,
-      start: 'top bottom',
-      end: 'bottom top',
       onRefresh: () => {
         pixels.reset();
-        update(false);
-        pixelate();
-      },
-      onUpdate: () => update(true)
+        frames.forEach((_, index) => drawFrame(index));
+      }
     });
   }
 </script>

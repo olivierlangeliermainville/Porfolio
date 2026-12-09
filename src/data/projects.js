@@ -67,15 +67,16 @@ export const projects = [
 ];
 
 /**
- * Side projects and experiments, listed in "Trials + Errors", numbered 01, 02... Same fields as a
- * project (title, year, link, stack), plus:
- * - description  optional, html allowed
- * - media        optional, same formats as a project's, stacked under the info, full width
+ * Side projects, a grid of cards on the home page (Trials.astro), each with its own page at
+ * /trials/<slug> (pages/trials/[slug].astro). Same fields as a project, plus:
+ * - slug         required, the end of its page's url, ex: 'my-trial' for /trials/my-trial
+ * - description  optional, on its page. Its first media is the card's cover
  */
 export const trials = {
   title: 'Trials & Errors',
   items: [
     {
+      slug: 'endless-portfolio-creator',
       title: 'Endless portfolio creator',
       year: '2022 — 2026',
       stack: 'Vue, Nuxt, React, Astro, TailwindCSS, Motion.dev, GSAP, WebGL, GLSL, Three.js & MORE ',
@@ -106,6 +107,7 @@ export const trials = {
     },
     {
       // TODO: real title, year and stack
+      slug: 'env',
       title: 'Env',
       year: 2026,
       link: { label: 'https://env-test-threejs.netlify.app', to: 'https://env-test-threejs.netlify.app/' },
@@ -128,6 +130,7 @@ export const trials = {
     },
     {
       // TODO: real year, stack and description
+      slug: 'shader',
       title: 'Shader',
       year: 2026,
       stack: 'Three.js, WebGL, GLSL',
@@ -141,5 +144,38 @@ export const trials = {
         }
       ]
     }
+    // Hidden until they have their own description and media (they were copies of Shader)
+    // {
+    //   // TODO: real year, stack and description
+    //   slug: 'web-weight',
+    //   title: 'Web Weight',
+    //   year: 2026,
+    //   stack: 'Three.js, WebGL, GLSL',
+    //   description:
+    //     'A playground of custom shaders, all applied to the same fire hydrant model. Flip through them one by one or see them side by side in a grid.',
+    //   media: [
+    //     {
+    //       src: '/trials/shader/shader.mp4',
+    //       alt: 'Flipping through shaders on a 3D fire hydrant, from red and blue to toon shading',
+    //       ar: '2066/1578'
+    //     }
+    //   ]
+    // },
+    // {
+    //   // TODO: real year, stack and description
+    //   slug: 'shader-builder',
+    //   title: 'Shader Builder',
+    //   year: 2026,
+    //   stack: 'Three.js, WebGL, GLSL',
+    //   description:
+    //     'A playground of custom shaders, all applied to the same fire hydrant model. Flip through them one by one or see them side by side in a grid.',
+    //   media: [
+    //     {
+    //       src: '/trials/shader/shader.mp4',
+    //       alt: 'Flipping through shaders on a 3D fire hydrant, from red and blue to toon shading',
+    //       ar: '2066/1578'
+    //     }
+    //   ]
+    // }
   ]
 };

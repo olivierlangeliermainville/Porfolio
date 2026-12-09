@@ -37,7 +37,13 @@ import WorkNames from './WorkNames.astro';
   <div class="sticky top-0 hidden h-svh flex-col pt-xs pb-(--band-height) md:flex" data-work-frame>
     <!-- On the left half, ending on the center gutter like on mobile (WorkMobile) -->
     <div class="grid-layout-12">
-      <Text tag-name="h2" text={work.title} class="text-ghost col-span-6 mr-cell text-end normal-case!" />
+      <!-- Ghost until the section starts (pinned), then the foreground (`data-started`, set by the script) -->
+      <Text
+        tag-name="h2"
+        text={work.title}
+        class="text-light data-started:text-ink col-span-6 mr-cell text-end normal-case! transition-colors duration-500 motion-reduce:transition-none"
+        data-work-heading
+      />
     </div>
 
     <!-- The band starts over these, on desktop (`--band-offset`, set by the script) -->
@@ -50,7 +56,7 @@ import WorkNames from './WorkNames.astro';
           // the text still at the cell's margin
           class:list={[
             'col-span-3',
-            key === 'name' ? 'border-line mx-px pb-1 border-b pl-[calc(var(--spacing-cell)-1px)]' : 'ml-cell'
+            key === 'name' ? 'border-light mx-px pb-1 border-b pl-[calc(var(--spacing-cell)-1px)]' : 'ml-cell'
           ]}
         />
       ))}
@@ -66,7 +72,7 @@ import WorkNames from './WorkNames.astro';
         <!-- Info: every project's, stacked in the same cell, only the active one is shown, on its
              name's row. The line over it extends the name's top border, across the gutter -->
         <div class="relative col-span-3 grid content-start" data-work-infos>
-          <div class="border-line absolute right-0 -left-gutter -top-px border-t"></div>
+          <div class="border-light absolute right-0 -left-gutter -top-px border-t"></div>
           {projects.map((project) => (
             <ProjectInfo
               project={project}

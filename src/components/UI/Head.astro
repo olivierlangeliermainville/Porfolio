@@ -1,9 +1,12 @@
 ---
 /**
- * The <head/> of the page, extra tags go in its slot
+ * The <head/> of the page, extra tags go in its slot. `title` and `description` default to the
+ * site's (src/data/site.js)
  */
 import { Font } from 'astro:assets';
 import { site } from '@/data/site';
+
+const { title = site.title, description = site.description } = Astro.props;
 
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = site.ogImage ? new URL(site.ogImage, Astro.site) : null;
@@ -16,19 +19,19 @@ const ogImage = site.ogImage ? new URL(site.ogImage, Astro.site) : null;
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="canonical" href={canonical} />
 
-  <!-- Both self-hosted (see `fonts` in astro.config.mjs). Preloaded: only what's above the fold, the
-       mono's regular (nav, hero texts) and the serif's regular (hero name) -->
-  <Font cssVariable="--font-dm-mono" preload={[{ weight: '400', style: 'normal' }]} />
-  <Font cssVariable="--font-instrument-serif" preload={[{ weight: '400', style: 'normal' }]} />
+  <!-- Self-hosted (see `fonts` in astro.config.mjs). Preloaded: only what's above the fold, the
+       mono (nav, hero texts) and the display type (hero name) -->
+  <Font cssVariable="--font-space-mono" preload={[{ weight: '400', style: 'normal' }]} />
+  <Font cssVariable="--font-geist" preload />
 
-  <title>{site.title}</title>
-  <meta name="description" content={site.description} />
+  <title>{title}</title>
+  <meta name="description" content={description} />
 
   <!-- Open Graph and Twitter, for the link previews -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content={canonical} />
-  <meta property="og:title" content={site.title} />
-  <meta property="og:description" content={site.description} />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
   {ogImage && <meta property="og:image" content={ogImage} />}
   <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
   <slot />

@@ -4,11 +4,11 @@ import { defineComponent } from 'vue';
 // Each type carries its own look
 const TYPE_CLASS = {
   // Filled, main action
-  primary: 'bg-primary px-xxxs py-[0.1875rem] text-on-primary hover-enabled:bg-accent hover-enabled:text-on-accent',
+  primary: 'bg-ink px-xxxs py-[0.1875rem] text-paper hover-enabled:bg-accent hover-enabled:text-paper',
   // Outlined, secondary action
-  secondary: 'rounded-full border border-current px-s py-xs hover-enabled:bg-foreground hover-enabled:text-background',
+  secondary: 'rounded-full border border-current px-s py-xs hover-enabled:bg-ink hover-enabled:text-paper',
   // Accent color, for the one action that must stand out (ex: contact)
-  accent: 'rounded-full bg-accent px-s py-xs text-on-accent hover-enabled:opacity-85',
+  accent: 'rounded-full bg-accent px-s py-xs text-paper hover-enabled:opacity-85',
   // Text link with an underline that grows on hover
   link: 'bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-left-bottom bg-no-repeat pb-0.5 transition-[background-size] hover-enabled:bg-[length:100%_1px]'
 };

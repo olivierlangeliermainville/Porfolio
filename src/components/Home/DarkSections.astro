@@ -1,0 +1,12 @@
+---
+/**
+ * The sections after What I do, on black: the palette turned over (.theme-dark, styles/colors.css).
+ * The black is its own layer behind the grid lines (UI/GridLines, in difference: faint on it).
+ */
+---
+
+<!-- A flow root: About's top margin stays inside, on black -->
+<div class="theme-dark relative flow-root">
+  <div class="absolute inset-0 -z-20 bg-paper"></div>
+  <slot />
+</div>

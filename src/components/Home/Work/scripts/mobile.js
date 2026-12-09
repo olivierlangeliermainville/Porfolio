@@ -7,8 +7,8 @@ import { markActive } from './invert';
 
 /**
  * Mobile (see WorkMobile.astro): the project whose block crosses the middle of the screen is active, its name
- * row inverted and its media in color (CSS, from `data-active`), and the band rolls to it.
- * Like on desktop, a new roll cuts the one playing. -1 is before the first project (00), `count` after the last one.
+ * row inverted and its media in color (CSS, from `data-active`). No band on mobile (WorkBand is
+ * desktop only). A new switch cuts the one playing. -1 is before the first project (00), `count` after the last one.
  *
  * The media are pixelated like on desktop (src/lib/pixels.js): the blocks bigger with their
  * distance from the line, and their project's `mix` resolving them to sharp with its color on a
@@ -16,7 +16,7 @@ import { markActive } from './invert';
  *
  * Called in a gsap.matchMedia() context, returns the cleanup.
  */
-export function initMobile(section, band) {
+export function initMobile(section) {
   const mobileProjects = [...section.querySelectorAll('[data-work-mobile-project]')];
   // The inverted copy of each project's name row (NameRow.astro)
   const mobileInverts = mobileProjects.map((project) => project.querySelector('[data-name-row-invert]'));
@@ -65,7 +65,6 @@ export function initMobile(section, band) {
     });
 
     timeline = gsap.timeline().addLabel('switch');
-    band.rollTo(active, isAnimated);
     // The pixels resolve with the color (CSS): quick out for the others, smooth in for the active
     addColorSwitch(timeline, pixelMixes, active, isAnimated, (isColor) => ({
       value: isColor ? 0 : 1,
@@ -101,7 +100,6 @@ export function initMobile(section, band) {
     start: 'top bottom',
     end: 'bottom top',
     onRefresh: () => {
-      band.measure();
       pixels.reset();
       goTo(getWanted(), false);
       pixelate();

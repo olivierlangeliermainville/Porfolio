@@ -8,11 +8,11 @@ import { mediaViewer } from '@/data/site';
 import Icon from '@/components/Common/Icon.vue';
 import Text from '@/components/Common/Text.vue';
 
-const buttonClass = 'flex items-center gap-xxxs transition-colors duration-(--duration-fast) hover-enabled:text-accent';
+const buttonClass = 'flex items-center gap-xxxs link-hover';
 ---
 
 <dialog
-  class="m-0 size-full max-h-none max-w-none bg-background p-0 text-foreground opacity-0 transition-[opacity,display,overlay] transition-discrete duration-(--duration-default) ease-standard backdrop:bg-transparent open:opacity-100 starting:open:opacity-0 motion-reduce:transition-none"
+  class="m-0 size-full max-h-none max-w-none bg-paper p-0 text-ink opacity-0 transition-[opacity,display,overlay] transition-discrete duration-(--duration-default) ease-standard backdrop:bg-transparent open:opacity-100 starting:open:opacity-0 motion-reduce:transition-none"
   data-media-viewer
 >
   <div class="flex size-full flex-col">
@@ -20,7 +20,7 @@ const buttonClass = 'flex items-center gap-xxxs transition-colors duration-(--du
       <Text size="mono" class="col-span-3 px-cell tabular-nums md:col-span-1" data-media-viewer-count />
       <Text
         size="mono"
-        class="col-span-6 hidden truncate px-cell text-muted md:col-span-10 md:block"
+        class="col-span-6 hidden truncate px-cell text-mid md:col-span-10 md:block"
         data-media-viewer-caption
       />
       <button
@@ -73,7 +73,7 @@ const buttonClass = 'flex items-center gap-xxxs transition-colors duration-(--du
     const media = isVideo(src) ? document.createElement('video') : document.createElement('img');
     media.src = src;
     // Its own size, down to fit the stage, outlined like in the page so a white media stays visible
-    media.className = 'block max-h-full max-w-full border border-ghost';
+    media.className = 'block max-h-full max-w-full border border-light';
     if (media instanceof HTMLVideoElement) {
       Object.assign(media, { muted: true, loop: true, autoplay: true, playsInline: true });
       if (alt) media.setAttribute('aria-label', alt);

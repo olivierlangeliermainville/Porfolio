@@ -10,7 +10,7 @@ import { nav, profile } from '@/data/site';
     <!-- Every item starts a cell in from its grid line, like the text below (--spacing-cell) -->
     <a
       href="/"
-      class="col-span-3 px-cell md:col-span-1 transition-colors duration-(--duration-fast) hover:text-accent"
+      class="col-span-3 justify-self-start px-cell md:col-span-1 link-hover"
       aria-label={`${profile.name}, back to top`}
     >
       {profile.initials}
@@ -19,7 +19,7 @@ import { nav, profile } from '@/data/site';
     <ul class="col-span-6 flex gap-s px-cell md:col-span-5">
       {nav.map((link) => (
         <li>
-          <a href={link.to} class="transition-colors duration-(--duration-fast) hover:text-accent">
+          <a href={link.to} class="link-hover">
             {link.label}
           </a>
         </li>

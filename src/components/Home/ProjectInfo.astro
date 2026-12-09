@@ -3,7 +3,8 @@ import { projectInfo } from '@/data/site';
 import Button from '@/components/Common/Button.vue';
 import Text from '@/components/Common/Text.vue';
 
-const { project, class: className, ...attrs } = Astro.props;
+// `typeIn`: the labels type in when they come into view (see useTypeIn). Not in Work, sticky
+const { project, typeIn = false, class: className, ...attrs } = Astro.props;
 
 const rows = [
   { label: projectInfo.linkLabel, value: project.link?.label, href: project.link?.to },
@@ -17,15 +18,20 @@ const rows = [
     {rows.map((row, rowIndex) => (
       <>
         {rowIndex > 0 && (
-          <div class="border-line max-md:bg-background row-title border-b uppercase max-md:h-2" aria-hidden="true">
+          <div class="border-light max-md:bg-paper row-title border-b uppercase max-md:h-2" aria-hidden="true">
             &nbsp;
           </div>
         )}
-        <div class="border-line flex items-baseline justify-between gap-xs border-b bg-background p-xxxs">
-          <Text tag-name="dt" size="caption" text={row.label} />
+        <div class="border-light flex items-baseline justify-between gap-xs border-b bg-paper p-xxxs">
+          <Text tag-name="dt" size="caption" text={row.label} data-type-in={typeIn || undefined} />
           <Text tag-name="dd" size="mono" class="text-right">
             {row.href ? (
-              <a href={row.href} target="_blank" rel="noopener" class="transition-colors duration-(--duration-fast) hover:text-accent">
+              <a
+                href={row.href}
+                target="_blank"
+                rel="noopener"
+                class="link-hover"
+              >
                 {row.value}
               </a>
             ) : (

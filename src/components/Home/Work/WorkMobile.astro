@@ -1,9 +1,8 @@
 ---
 /**
- * Mobile: one block per project under each other, with the band (WorkBand) pinned at the bottom
- * of the screen like on desktop. A project is active while its block crosses the middle of the
- * screen: its name row is inverted, its media in color, and the band rolls to its number and
- * title (scripts/mobile.js).
+ * Mobile: one block per project under each other, without the desktop's band (WorkBand). A
+ * project is active while its block crosses the middle of the screen: its name row is inverted and
+ * its media in color (scripts/mobile.js).
  *
  * Same ledger as desktop and Trials: the heading in ghost at the end of the left half, the column
  * labels, then white rows 1px in from each side so the grid lines behind stay visible.
@@ -23,7 +22,7 @@ import ProjectInfo from '../ProjectInfo.astro';
 ---
 
 <div class="grid-layout-12 pt-xs md:hidden">
-  <Text tag-name="h2" text={work.title} class="text-ghost col-span-6 mr-cell text-end normal-case!" />
+  <Text tag-name="h2" text={work.title} class="text-mid col-span-6 mr-cell text-end normal-case!" />
 </div>
 
 <div class="mt-l grid-layout-12 md:hidden" aria-hidden="true">
@@ -31,16 +30,14 @@ import ProjectInfo from '../ProjectInfo.astro';
   <Text size="caption" text={work.columns.index} class="col-span-6 mr-cell text-end" />
 </div>
 
-<!-- The band ends its stick at the bottom of the section: the room under the last project keeps
-     it clear of the info, with the gap between two projects (`--band-height` is set by the script) -->
-<ol class="mt-xxs flex flex-col gap-y-xl pb-[calc(var(--band-height,0px)+var(--spacing-xl))] md:hidden">
+<ol class="mt-xxs flex flex-col gap-y-xl pb-xl md:hidden">
   {projects.map((project, index) => (
     <li class="group" data-work-mobile-project>
       <div class="mx-px!">
         <NameRow title={project.title} index={index} invert class="" />
       </div>
 
-      <div class="border-ghost overflow-hidden border-x bg-background px-page-x">
+      <div class="border-light overflow-hidden border-x bg-paper px-page-x">
         {project.media?.length > 0 && (
           <div
             class="-mx-page-x mt-xxs flex snap-x snap-mandatory scroll-px-[calc(var(--spacing-page-x)+1px)] gap-gutter overflow-x-auto px-[calc(var(--spacing-page-x)+1px)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -56,7 +53,7 @@ import ProjectInfo from '../ProjectInfo.astro';
                 ar={media.ar}
                 view-label={mediaViewer.openLabel}
                 data-work-mobile-media-item
-                class="h-[min(45svh,45vw)] w-auto shrink-0 snap-start grayscale transition-[filter] duration-700 ease-out group-data-active:grayscale-0 after:pointer-events-none after:absolute after:inset-0 after:border after:border-ghost"
+                class="h-[min(45svh,45vw)] w-auto shrink-0 snap-start grayscale transition-[filter] duration-700 ease-out group-data-active:grayscale-0"
               />
             ))}
           </div>
@@ -77,7 +74,7 @@ import ProjectInfo from '../ProjectInfo.astro';
         )}
       </div>
 
-      <ProjectInfo project={project} class="border-line mx-px border-t pb-xxs" />
+      <ProjectInfo project={project} class="border-light mx-px border-t pb-xxs" />
     </li>
   ))}
 </ol>

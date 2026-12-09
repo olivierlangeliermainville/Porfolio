@@ -14,6 +14,28 @@
   }
 }
 
+/* Text link hover: an underline that slides in from the left (the accent is too close to the ink to show as a color) */
+@utility link-hover {
+  background: linear-gradient(currentColor, currentColor) left bottom / 0% 1px no-repeat;
+  /* Under the text only, not its padding (ex: the px-cell inset) */
+  background-origin: content-box;
+  transition: background-size var(--duration-default) var(--ease-standard);
+
+  @media (hover: hover) {
+    &:hover:not(:disabled, [data-inert]) {
+      background-size: 100% 1px;
+    }
+  }
+
+  &:focus-visible {
+    background-size: 100% 1px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
 @theme {
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
@@ -40,8 +62,8 @@
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    background-color: var(--color-background);
-    color: var(--color-foreground);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
     scroll-behavior: smooth;
   }
 
@@ -56,7 +78,7 @@
 
   ::selection {
     background-color: var(--color-accent);
-    color: var(--color-on-accent);
+    color: var(--color-paper);
   }
 
   :focus:not(:focus-visible) {
@@ -64,7 +86,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-focus);
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
   }
 

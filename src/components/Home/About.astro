@@ -1,140 +1,80 @@
 ---
+/**
+ * About, after What I do: a portrait on the left half and the facts on the right, then the
+ * numbered texts a row each, like the categories of What I do (src/data/site.js `about`). Under
+ * the cursor the portrait turns to color and a name row inverts like a trial's
+ * (Work/scripts/invert).
+ */
 import { about, profile } from '@/data/site';
 import Image from '@/components/Common/Image.vue';
 import Text from '@/components/Common/Text.vue';
+import NameRow from './NameRow.astro';
 
-const half = Math.floor(about.title.length / 2);
-const titleHalves = [about.title.slice(0, half), about.title.slice(half)];
+// Same look as the project infos (ProjectInfo.astro): a caption and a value on a line
+const ROW = 'border-light flex items-baseline justify-between gap-xs border-b bg-paper p-xxxs';
+// Same cells as What I do: dark, outlined, 1px in from the grid lines, tall
+const CELL = 'border-light mx-px border-y bg-paper';
 ---
 
-<section id="about" class="pt-section @container">
-  <div class="container-page grid-layout-12 items-end pb-xxxs">
-    <p class="col-span-6 md:col-span-3 md:col-start-4">
-      <Text size="mono" text={about.greeting} class="mx-cell block" />
-      <Text size="mono" text={profile.name} class="mx-cell block" />
-    </p>
-    <Text tag-name="p" size="mono" text={about.role} class="col-span-6 mx-cell text-right md:col-span-3" />
+<section id="about" class="mt-[50vh]">
+  <!-- On the left half, ending on the center gutter like Work's and What I do's headings -->
+  <div class="container-page grid-layout-12">
+    <Text tag-name="h2" text={about.title} class="text-mid col-span-6 mr-cell text-end normal-case!" />
   </div>
 
-  <div
-    class="border-line relative grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center overflow-hidden border-y bg-background [--portrait-large:calc(var(--text-display)*0.86)] [--portrait-small:10px]"
-    data-portrait-band
-  >
-    <h2 class="sr-only">{about.title}</h2>
-    {titleHalves.map((titleHalf, index) => (
-      <Text
-        size="display"
-        text={titleHalf}
-        aria-hidden="true"
-        class={`text-ghost row-start-1 translate-y-[0.023em] text-display leading-0! whitespace-nowrap select-none ${
-          index === 0 ? 'col-start-1 justify-self-end pr-[0.06em]' : 'col-start-3 justify-self-start pl-[0.06em]'
-        }`}
-      />
-    ))}
-    <div
-      class="relative col-start-2 row-start-1 flex h-(--portrait-large) w-(--portrait-large) justify-center overflow-hidden"
-      data-portrait-window
-    >
-      {about.portrait ? (
-        <Image image={about.portrait} data-portrait class="size-(--portrait-large) shrink-0" />
-      ) : (
-        <div data-portrait class="bg-placeholder relative size-(--portrait-large) shrink-0" />
-      )}
-    </div>
-  </div>
+  <!-- Over the center grid lines (z-30, UI/GridLines) like What I do: its dark boxes hide them -->
+  <div class="container-page relative isolate z-50 mt-l grid-layout-12 gap-y-s">
+    <figure class="group col-span-12 mx-px flex flex-col md:col-span-6" data-about-item>
+      <div class="grayscale transition-[filter] duration-700 group-hover:grayscale-0">
+        <Image image={about.portrait} ar="1/1" />
+      </div>
+      <figcaption class={ROW}>
+        <Text size="caption" text={about.portrait.label} />
+        <Text size="mono" text={profile.name} class="text-right" />
+      </figcaption>
+    </figure>
 
-  <div class="container-page grid-layout-12 pt-xxxs">
-    <div class="col-span-6 mx-cell md:col-span-3 md:col-start-4">
-      <Text tag-name="p" size="mono" text={about.education.degree} />
-      <Text tag-name="p" size="mono" text={about.education.school} />
+    <div class="col-span-12 flex flex-col gap-s self-start md:col-span-6" data-about-item>
+      <div class="mx-px">
+        <NameRow title={about.factsTitle} index={0} invert />
+      </div>
+      <!-- The cell draws the bottom line: not the last row -->
+      <dl class={`${CELL} [&>div:last-child]:border-b-0`}>
+        {about.facts.map((fact) => (
+          <div class={ROW}>
+            <Text tag-name="dt" size="caption" text={fact.label} />
+            <Text tag-name="dd" size="mono" text={fact.value} class="text-right" />
+          </div>
+        ))}
+      </dl>
     </div>
-    <Text tag-name="p" size="mono" text={about.education.school} class="col-span-6 mx-cell text-right md:col-span-3" />
 
-    <div class="col-span-12 mt-l grid-layout-12 gap-y-l md:col-span-6 md:col-start-4 md:mt-xl md:grid-layout-6">
-      {about.blocks.map((block) => (
-        <div class="col-span-12 flex flex-col gap-xs px-cell md:col-span-3">
-          <Text tag-name="h3" size="mono" text={block.title} />
-          <Text tag-name="p" size="mono" html text={block.text} />
+    <!-- The texts, a row each like a category of What I do: its name row across the page, its text
+         on the right half -->
+    {about.blocks.map((block, index) => (
+      <div class="col-span-12 grid-layout-12 gap-y-s pt-l" data-about-item>
+        <div class="col-span-12 mx-px">
+          <NameRow title={block.title} index={index + 1} invert />
         </div>
-      ))}
-    </div>
+        <div class={`${CELL} col-span-12 p-xxs md:col-span-6 md:col-start-7 md:min-h-[20svh]`}>
+          <Text tag-name="p" size="label" html text={block.text} class="max-w-[52ch]" />
+        </div>
+      </div>
+    ))}
   </div>
 </section>
 
 <script>
-  import gsap from 'gsap';
-  import { ScrollTrigger } from 'gsap/ScrollTrigger';
   import { prefersReducedMotion } from '@/lib/motion';
-  import { scopeGridCenter, setGridCenter, setGridCenterFrame } from '@/composables/useGridCenter';
-  import { createPixels, MEDIA_PIXEL_MAX } from '@/lib/pixels';
+  import { slideInvert } from './Work/scripts/invert';
 
-  gsap.registerPlugin(ScrollTrigger);
-
-  // The growth: it plays once the band's top passes PORTRAIT_START (like ScrollTrigger's `start`),
-  // and plays back when you scroll back above it
-  const PORTRAIT_START = '0% 55%';
-  const PORTRAIT_DURATION = 1.2;
-  const PORTRAIT_EASE = 'expo.inOut';
-
-  const band = document.querySelector<HTMLElement>('[data-portrait-band]');
-  const portraitWindow = band?.querySelector<HTMLElement>('[data-portrait-window]');
-  const portrait = band?.querySelector<HTMLElement>('[data-portrait]');
-
-  if (band && portraitWindow && portrait && !prefersReducedMotion()) {
-    const pixels = createPixels([portrait]);
-    // 1 narrow, grey and pixelated, 0 open, in color and sharp
-    const state = { mix: 1 };
-
-    // The band's sizes in px, measured once (and on refresh): a frame only writes, it never reads
-    // the layout back
-    const sizes = { large: 0, small: 0 };
-    const measure = () => {
-      sizes.large = portrait.offsetWidth;
-      sizes.small = parseFloat(getComputedStyle(band).getPropertyValue('--portrait-small')) || 0;
-    };
-
-    const getWidth = () => sizes.large - (sizes.large - sizes.small) * state.mix;
-
-    const render = () => {
-      const { mix } = state;
-      portraitWindow.style.width = `calc(var(--portrait-large) - (var(--portrait-large) - var(--portrait-small)) * ${mix})`;
-      portrait.style.filter = mix > 0 ? `grayscale(${mix})` : '';
-      pixels.draw(0, mix * MEDIA_PIXEL_MAX, sizes.large);
-      setGridCenterFrame(getWidth());
-    };
-
-    const commit = () => setGridCenter(getWidth());
-    const run = (direction: 'play' | 'reverse') => {
-      scopeGridCenter(getWidth());
-      tween[direction]();
-    };
-
-    const tween = gsap.to(state, {
-      mix: 0,
-      duration: PORTRAIT_DURATION,
-      ease: PORTRAIT_EASE,
-      paused: true,
-      onUpdate: render,
-      onComplete: commit,
-      onReverseComplete: commit
+  // Under the cursor, an item's name row inverts
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    document.querySelectorAll<HTMLElement>('[data-about-item]').forEach((item) => {
+      const invert = item.querySelector<HTMLElement>('[data-name-row-invert]');
+      if (!invert) return;
+      item.addEventListener('pointerenter', () => slideInvert(invert, true, !prefersReducedMotion()));
+      item.addEventListener('pointerleave', () => slideInvert(invert, false, !prefersReducedMotion()));
     });
-
-    ScrollTrigger.create({
-      trigger: band,
-      start: PORTRAIT_START,
-      onEnter: () => run('play'),
-      onLeaveBack: () => run('reverse'),
-      onRefresh: () => {
-        pixels.reset();
-        measure();
-        render();
-        // Resized midway: the whole page gets the width, the run carries on everywhere
-        if (!tween.isActive()) commit();
-      }
-    });
-
-    measure();
-    render();
-    commit();
   }
 </script>

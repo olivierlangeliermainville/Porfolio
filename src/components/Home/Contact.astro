@@ -12,7 +12,7 @@ import Icon from '@/components/Common/Icon.vue';
 import Text from '@/components/Common/Text.vue';
 
 // Same look as the project infos (ProjectInfo.astro): a caption and a value on a line
-const ROW = 'border-line flex items-baseline justify-between gap-xs border-b bg-background p-xxxs';
+const ROW = 'border-light flex items-baseline justify-between gap-xs border-b bg-paper p-xxxs';
 ---
 
 <!-- Ends on the page margin, like the nav starts -->
@@ -22,10 +22,10 @@ const ROW = 'border-line flex items-baseline justify-between gap-xs border-b bg-
   <!-- 1px in from the grid lines, like the ledger rows of Work and Trials -->
   <div class="container-page grid-layout-12 gap-y-l pb-xl">
     <div class="col-span-6 mx-px flex flex-col gap-xxs self-start md:col-span-3 md:col-start-4 md:row-start-1">
-      <dl class="border-line border-t">
+      <dl class="border-light border-t">
         {contact.status && (
           <div class={ROW}>
-            <Text tag-name="dt" size="caption" text={contact.statusLabel} />
+            <Text tag-name="dt" size="caption" text={contact.statusLabel} data-type-in />
             <Text tag-name="dd" size="mono" class="flex items-center gap-xxs text-right">
               <span class="size-1.5 shrink-0 animate-pulse rounded-full bg-accent" aria-hidden="true" />
               {contact.status}
@@ -33,18 +33,18 @@ const ROW = 'border-line flex items-baseline justify-between gap-xs border-b bg-
           </div>
         )}
         <div class={ROW}>
-          <Text tag-name="dt" size="caption" text={contact.emailLabel} />
+          <Text tag-name="dt" size="caption" text={contact.emailLabel} data-type-in />
           <Text tag-name="dd" size="mono" class="min-w-0 text-right">
             <a
               href={`mailto:${profile.email}`}
-              class="break-all transition-colors duration-(--duration-fast) hover:text-accent"
+              class="break-all link-hover"
             >
               {profile.email}
             </a>
           </Text>
         </div>
         <div class={ROW}>
-          <Text tag-name="dt" size="caption" text={contact.locationLabel} />
+          <Text tag-name="dt" size="caption" text={contact.locationLabel} data-type-in />
           <Text tag-name="dd" size="mono" class="text-right">
             {profile.location} - <Clock timeZone={profile.timeZone} />
           </Text>
@@ -55,7 +55,7 @@ const ROW = 'border-line flex items-baseline justify-between gap-xs border-b bg-
         <!-- Looks like <Button/>, but its label is swapped by the script below -->
         <button
           type="button"
-          class="cursor-pointer bg-primary px-xxxs py-[0.1875rem] text-on-primary transition-colors duration-(--duration-fast) hover-enabled:bg-accent hover-enabled:text-on-accent"
+          class="cursor-pointer bg-ink px-xxxs py-[0.1875rem] text-paper transition-colors duration-(--duration-fast) hover-enabled:bg-accent hover-enabled:text-paper"
           data-copy={profile.email}
           data-copied-label={contact.copiedLabel}
         >
@@ -68,14 +68,14 @@ const ROW = 'border-line flex items-baseline justify-between gap-xs border-b bg-
 
     <div class="col-span-6 mx-px flex flex-col self-start md:col-span-3 md:col-start-7 md:row-start-1">
       <div class={`${ROW} border-t`}>
-        <Text tag-name="h3" size="caption" text={contact.socialsLabel} />
-        <Text size="caption" text={padNumber(socials.length)} aria-hidden="true" />
+        <Text tag-name="h3" size="caption" text={contact.socialsLabel} data-type-in />
+        <Text size="caption" text={padNumber(socials.length)} aria-hidden="true" data-type-in />
       </div>
       <ul>
         {socials.map((social, index) => (
           <li>
             <a href={social.to} target="_blank" rel="noopener" class={`${ROW} group/social items-center`}>
-              <Text size="caption" text={formatIndex(index)} aria-hidden="true" />
+              <Text size="caption" text={formatIndex(index)} aria-hidden="true" data-type-in />
               <!-- The icon opens from no width on desktop, pushing the label to the left -->
               <Text size="mono" class="flex items-center">
                 {social.label}
@@ -93,21 +93,26 @@ const ROW = 'border-line flex items-baseline justify-between gap-xs border-b bg-
 
   <!-- A white band between two lines like the hero's, over the grid lines, with the title in the
        shared display size (src/styles/fonts.css) in cqw of the page like the name, and pale like
-       every big title. In italic and as written, like the hero's name: the two bookends -->
-  <div class="border-line relative z-50 border-y bg-background">
+       every big title. As written, like the hero's name: the two bookends. Also like the name, it comes in as pixels and its letters are cut out of the projects' media (see script) -->
+  <div class="border-light relative z-50 border-y bg-paper" data-contact-band>
     <div class="container-page flex justify-center whitespace-nowrap @container" aria-hidden="true">
-      <Text size="display" text={contact.title} class="text-ghost pt-[0.053em] text-display italic" />
+      <Text
+        size="display"
+        text={contact.title}
+        class="text-ghost pb-[0.053em] text-display select-none"
+        data-contact-title
+      />
     </div>
   </div>
 
   <div class="container-page">
     <div class="flex items-center justify-between px-cell pt-xxs">
-      <Text size="mono" text={`© ${new Date().getFullYear()} ${profile.name}`} />
+      <Text size="mono" text={`© ${new Date().getFullYear()} ${profile.name}`} data-type-in />
       <a
         href="#top"
-        class="group/top flex items-center gap-xxs transition-colors duration-(--duration-fast) hover:text-accent"
+        class="group/top flex items-center gap-xxs link-hover"
       >
-        <Text size="mono" text={contact.backToTop} />
+        <Text size="mono" text={contact.backToTop} data-type-in />
         <Icon
           name="arrow"
           class="size-[1.1em] -rotate-90 transition-transform duration-(--duration-default) ease-standard group-hover/top:-translate-y-0.5"
@@ -118,6 +123,45 @@ const ROW = 'border-line flex items-baseline justify-between gap-xs border-b bg-
 </section>
 
 <script>
+  import gsap from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import { SplitText } from 'gsap/SplitText';
+  import { createMediaFill } from '@/lib/mediaReel';
+  import { createPixelText } from '@/lib/pixelText';
+
+  gsap.registerPlugin(ScrollTrigger, SplitText);
+
+  // The title, like the hero's name (lib/pixelText, lib/mediaReel): hidden, it comes in as pixels
+  // when its band comes into view, then breaks into pixels under the cursor
+  const band = document.querySelector<HTMLElement>('[data-contact-band]');
+  const title = document.querySelector<HTMLElement>('[data-contact-title]');
+  if (band && title) {
+    // Split once the font is loaded, otherwise the chars are measured with the fallback font
+    document.fonts.ready.then(() => {
+      const { chars } = SplitText.create(title, { type: 'chars' });
+      const pixelTitle = createPixelText(title, chars, band, { fill: createMediaFill(title, band) });
+
+      // Mobile: the title's font-size takes the page's width, measured at the shared display size
+      // (the width grows with the font-size). Its row is the width minus the page margins
+      const row = title.parentElement!;
+      const isMobile = matchMedia('(max-width: 767px)');
+      new ResizeObserver(() => {
+        title.style.fontSize = '';
+        if (isMobile.matches) {
+          const { paddingLeft, paddingRight } = getComputedStyle(row);
+          const width = row.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+          const fontSize = parseFloat(getComputedStyle(title).fontSize);
+          title.style.fontSize = `${(fontSize * width) / title.offsetWidth}px`;
+        }
+        pixelTitle?.build();
+      }).observe(row);
+      if (!pixelTitle) return;
+
+      gsap.set(title, { color: 'transparent' });
+      ScrollTrigger.create({ trigger: band, start: 'top 85%', once: true, onEnter: () => pixelTitle.reveal() });
+    });
+  }
+
   // Copies the email, the button says it for a moment
   const COPIED_DURATION = 2000;
 

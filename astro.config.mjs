@@ -9,25 +9,25 @@ export default defineConfig({
   site: 'https://example.com',
   integrations: [vue()],
   devToolbar: { enabled: false },
-  // Downloaded from Google Fonts at build time and self-hosted, rendered by <Font/> in UI/Head.astro
-  // DM Mono only goes up to 500: heavier weights (800 buttons, semibold <strong>) are synthesized by the browser
+  // Downloaded at build time and self-hosted, rendered by <Font/> in UI/Head.astro
+  // Space Mono only has 400 and 700: the 500 labels use the 400, the 600 buttons the 700
   fonts: [
     {
       provider: fontProviders.google(),
-      name: 'DM Mono',
-      cssVariable: '--font-dm-mono',
+      name: 'Space Mono',
+      cssVariable: '--font-space-mono',
       fallbacks: ['ui-monospace', 'monospace'],
-      weights: [400, 500],
+      weights: [400, 700],
       styles: ['normal', 'italic']
     },
-    // Single weight: bold is synthesized by the browser, avoid it
+    // The display type (the very large titles), variable: every weight in one file
     {
       provider: fontProviders.google(),
-      name: 'Instrument Serif',
-      cssVariable: '--font-instrument-serif',
-      fallbacks: ['ui-serif', 'Georgia', 'serif'],
-      weights: [400],
-      styles: ['normal', 'italic']
+      name: 'Geist',
+      cssVariable: '--font-geist',
+      fallbacks: ['ui-sans-serif', 'system-ui', 'sans-serif'],
+      weights: ['100 900'],
+      styles: ['normal']
     }
   ],
   vite: {

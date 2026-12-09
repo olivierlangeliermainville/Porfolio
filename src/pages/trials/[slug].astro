@@ -1,0 +1,78 @@
+---
+/**
+ * A trial's page, one per item of `trials` (src/data/projects.js), at /trials/<slug>: its title
+ * very large, then its name and description on the left, sticky, its info and every media on the
+ * right, in color. On desktop the media are a roll of tape pinned to the screen, the scroll pulls
+ * each one to its middle (Home/trialTape.js). The media open full size in the viewer
+ */
+import Layout from '@/layouts/Layout.astro';
+import { trials } from '@/data/projects';
+import { mediaViewer, site, trialPage } from '@/data/site';
+import Icon from '@/components/Common/Icon.vue';
+import Image from '@/components/Common/Image.vue';
+import Text from '@/components/Common/Text.vue';
+import NameRow from '@/components/Home/NameRow.astro';
+import ProjectInfo from '@/components/Home/ProjectInfo.astro';
+
+export function getStaticPaths() {
+  return trials.items.map((item, index) => ({ params: { slug: item.slug }, props: { item, index } }));
+}
+
+const { item, index } = Astro.props;
+---
+
+<Layout title={`${item.title} — ${site.title}`} description={item.description}>
+  <article class="container-page grid-layout-12 gap-y-xl pt-nav pb-section">
+    <a
+      href="/#trials"
+      class="col-span-12 flex w-fit items-center gap-xxxs px-cell link-hover md:col-span-3"
+      data-fade
+    >
+      <Icon name="arrow" class="rotate-180" />
+      <Text size="mono" text={trialPage.backLabel} />
+    </a>
+
+    <!-- Very large, sized by its column (cqw) -->
+    <div class="@container col-span-12 md:col-span-9 md:col-start-4" data-fade data-delay="0.1">
+      <Text
+        tag-name="h1"
+        size="display"
+        text={item.title}
+        class="text-light block px-cell text-display uppercase"
+      />
+    </div>
+
+    <div class="col-span-12 grid-layout-6 gap-y-xxs md:col-span-6 md:col-start-4" data-fade data-delay="0.2">
+      <div
+        class="col-span-6 self-start md:sticky md:top-[max(var(--spacing-nav),calc(50svh-var(--height,0px)/2))] md:col-span-3 md:ml-px"
+      >
+        <NameRow title={item.title} index={index} />
+        {item.description && (
+          <Text tag-name="p" size="mono" html text={item.description} class="block px-cell pt-xxs" />
+        )}
+      </div>
+
+      <div class="col-span-6 flex flex-col gap-y-xxs md:col-span-3" data-media-group>
+        <ProjectInfo project={item} class="border-light border-t md:mr-px" />
+        {item.media?.length > 0 && (
+          // Desktop: as tall as the scroll through the media (set by the script), the frame sticks
+          <div data-trial-tape>
+            <div class="relative md:sticky md:top-0 md:h-svh md:overflow-clip" data-trial-tape-frame>
+              <div class="flex flex-col gap-y-xxs md:absolute md:inset-x-0 md:top-0" data-trial-tape-list>
+                {item.media.map((media) => (
+                  <Image image={media} ar={media.ar} view-label={mediaViewer.openLabel} />
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  </article>
+</Layout>
+
+<script>
+  import { initTrialTape } from '@/components/Home/trialTape';
+
+  initTrialTape();
+</script>

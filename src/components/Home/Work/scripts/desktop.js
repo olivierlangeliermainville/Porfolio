@@ -5,6 +5,7 @@ import { padNumber } from '@/lib/format';
 import { prefersReducedMotion } from '@/lib/motion';
 import { addColorSwitch, createPixels, getPixelSize } from '@/lib/pixels';
 import { markActive, slideInvert } from './invert';
+import { createTape } from './tape';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -15,12 +16,15 @@ const MEDIA_SCROLL = 120;
 // A media grows when it is within this many screens of the line
 const GROW_RANGE = 0.35;
 const easeGrowth = gsap.parseEase('power2.inOut');
+// The active line stops this share of the stage's height below its top
+const ACTIVE_LINE_STOP = 0.15;
 
 export function initDesktop(section, band) {
   const $ = (selector) => section.querySelector(selector);
   const $$ = (selector) => [...section.querySelectorAll(selector)];
 
   // ------ GENERAL ----------------------------------------------------
+  const heading = $('[data-work-heading]');
   const stage = $('[data-work-stage]');
   const labels = [...$('[data-work-columns]').children];
 
@@ -57,7 +61,13 @@ export function initDesktop(section, band) {
   const pixels = createPixels(mediaItems);
   const pixelMixes = mediaGroups.map(() => ({ value: 1 }));
 
+  // ------ TAPE (the media drawn as a roll of tape, see tape.js) ------
+  // Its grey follows the pixels' mix: both turn with the same timing (addColorSwitch)
+  const tape = createTape(medias, mediaItems, (i) => pixelMixes[projectOfMedia[i]].value);
+  const drawTape = () => tape.draw(activeLineY, stage.clientHeight);
+
   let scrollProgress = 0; // 0 to 1 through the whole section
+  let overscroll = 0; // media past the end of the section, in media (setupOverscroll)
   let activeIndex = -1; // -1 before the section, projectCount after the last media
   let infoIndex = -1; // the project whose info is currently shown
   let switchTimeline;
@@ -90,14 +100,14 @@ export function initDesktop(section, band) {
     const listTop = nameList.getBoundingClientRect().top;
     namePositions = names.map((name) => name.getBoundingClientRect().top - listTop);
     const lastName = names[projectCount - 1];
-    namePositions.push(namePositions[projectCount - 1] + lastName.offsetHeight + endActiveLine);
+    namePositions.push(namePositions[projectCount - 1] + lastName.offsetHeight);
   };
 
   const updateTranslateNameList = (position) => {
     const project = getProjectAt(position);
     const first = firstMediaOf[project];
-    // The last project runs to the end of the scroll
-    const next = firstMediaOf[project + 1] ?? scrollLength / MEDIA_SCROLL;
+    // The last project ends when its last media leaves the line, which is the end of the scroll
+    const next = firstMediaOf[project + 1] ?? mediaTotal;
     const projectProgress = clamp(0, 1, (position - first) / (next - first));
     nameListY = activeLineY - interpolate(namePositions[project], namePositions[project + 1], projectProgress);
     gsap.set(nameList, { y: nameListY });
@@ -112,7 +122,7 @@ export function initDesktop(section, band) {
   const updateTranslateMedias = (position) => {
     const passedHeight = mediaHeights.reduce((sum, height, i) => {
       const passed = position - i;
-      // The last media keeps sliding past the line, the others stop once fully passed
+      // The last media keeps sliding past the line on the overscroll, the others stop once fully passed
       return sum + height * (i === mediaTotal - 1 ? Math.max(0, passed) : clamp(0, 1, passed));
     }, 0);
     gsap.set(medias, { y: activeLineY - passedHeight });
@@ -121,9 +131,9 @@ export function initDesktop(section, band) {
   // ------ POSITION ---------------------------------------------------
   let scrollLength = 0; // px of scroll the whole section is worth
 
-  // One slot of scroll per media, plus room at the end for the last one to shrink back
+  // One slot of scroll per media: the scroll ends as the last media leaves the line
   const setupPosition = () => {
-    scrollLength = mediaTotal * MEDIA_SCROLL + growDistance;
+    scrollLength = mediaTotal * MEDIA_SCROLL;
   };
 
   // Which media is on the line: 0 = first, 2.4 = third media, 40% through
@@ -176,9 +186,9 @@ export function initDesktop(section, band) {
   let activeLineY = 0;
 
   const setupActiveLine = () => {
-    const tallest = Math.max(...names.map((name) => name.offsetHeight), ...infos.map((info) => info.offsetHeight));
-    startActiveLine = Math.max(0, stage.clientHeight - tallest);
-    endActiveLine = Math.min(startActiveLine, 1);
+    // Starts where the first project's info just fits above the bottom of the stage
+    startActiveLine = Math.max(0, stage.clientHeight - infos[0].offsetHeight);
+    endActiveLine = Math.min(startActiveLine, stage.clientHeight * ACTIVE_LINE_STOP);
   };
   const updateActiveLine = () => {
     activeLineY = interpolate(startActiveLine, endActiveLine, scrollProgress);
@@ -256,7 +266,7 @@ export function initDesktop(section, band) {
       { y: () => document.documentElement.clientHeight - stage.offsetTop - startActiveLine },
       {
         y: 0,
-        ease: 'power1.in',
+        ease: 'power2.out',
         scrollTrigger: { trigger: section, start: 'top 50%', end: 'top top', scrub: true, invalidateOnRefresh: true }
       }
     );
@@ -273,6 +283,8 @@ export function initDesktop(section, band) {
       trigger: section,
       start: 'top 40%',
       end: 'max',
+      // The heading goes from ghost to the foreground as the labels come in, and back as they leave
+      onToggle: (self) => heading.toggleAttribute('data-started', self.isActive),
       onEnter: () =>
         gsap.to(labels, {
           ...shownLabel,
@@ -397,12 +409,41 @@ export function initDesktop(section, band) {
     );
   };
 
+  // ------ OVERSCROLL -------------------------------------------------
+  // Once the frame unpins, the media keep moving at the same pace until the section's end reaches
+  // the middle of the screen. The names, the line and the active project stay as they ended
+  const setupOverscroll = () => {
+    ScrollTrigger.create({
+      trigger: section,
+      start: 'bottom bottom',
+      end: 'bottom center',
+      onUpdate: (self) => {
+        const mediaPerPx = scrollLength / MEDIA_SCROLL / (trigger.end - trigger.start);
+        overscroll = self.progress * (self.end - self.start) * mediaPerPx;
+        render();
+      }
+    });
+  };
+
+  // ------ TAPE -------------------------------------------------------
+  // Drawn every frame while the section is on screen: the videos play, the cursor heats the pixels
+  const setupTape = () => {
+    if (!tape) return;
+    ScrollTrigger.create({
+      trigger: section,
+      start: 'top bottom',
+      end: 'bottom top',
+      onToggle: (self) => (self.isActive ? gsap.ticker.add(drawTape) : gsap.ticker.remove(drawTape))
+    });
+  };
+
   const setupLayout = () => {
     band.measure();
     setupActiveLine();
     setupTranslateNameList();
     setupScaleMedias();
     setupPosition();
+    tape?.resize();
   };
 
   const setup = () => {
@@ -412,6 +453,8 @@ export function initDesktop(section, band) {
     setupLabels();
     setupNameClicks();
     setupNameDrag();
+    setupOverscroll();
+    setupTape();
   };
 
   const render = () => {
@@ -419,9 +462,10 @@ export function initDesktop(section, band) {
     updateActiveLine();
     updateTranslateNameList(position);
     updateTranslateInfos();
-    updateScaleMedias(position);
-    updateTranslateMedias(position);
-    updatePixels(position);
+    const mediaPosition = position + overscroll;
+    updateScaleMedias(mediaPosition);
+    updateTranslateMedias(mediaPosition);
+    updatePixels(mediaPosition);
   };
   setup();
 
@@ -432,5 +476,7 @@ export function initDesktop(section, band) {
     switchTimeline?.kill();
     clearTimeout(dragResetTimeout);
     listeners.abort();
+    gsap.ticker.remove(drawTape);
+    tape?.destroy();
   };
 }

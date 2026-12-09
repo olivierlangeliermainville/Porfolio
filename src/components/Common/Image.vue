@@ -89,7 +89,7 @@ const viewName = computed(() => [props.viewLabel, altText.value].filter(Boolean)
       :data-src="resolved.src"
       :data-alt="altText"
       data-media-view
-      class="absolute inset-0 z-1 cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+      class="absolute inset-0 z-1 cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
     />
   </div>
 </template>
