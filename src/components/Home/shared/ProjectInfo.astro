@@ -1,9 +1,14 @@
 ---
+/**
+ * A project's info list (link, stack, year: empty ones skipped), ledger style, with a "visit"
+ * button when it has a link. Used by Work, WorkMobile and the trial page. Labels: `projectInfo`
+ * in src/data/site.js.
+ */
 import { projectInfo } from '@/data/site';
 import Button from '@/components/Common/Button.vue';
 import Text from '@/components/Common/Text.vue';
 
-// `typeIn`: the labels type in when they come into view (see useTypeIn). Not in Work, sticky
+// `typeIn`: the labels type in when they come into view (see useTypeIn). Not for Work: it's sticky
 const { project, typeIn = false, class: className, ...attrs } = Astro.props;
 
 const rows = [
@@ -11,6 +16,7 @@ const rows = [
   { label: projectInfo.stackLabel, value: project.stack },
   { label: projectInfo.yearLabel, value: project.year }
 ].filter((row) => row.value);
+// Between two rows: an empty spacer row, the height of a name row on desktop
 ---
 
 <div class:list={['flex flex-col items-end gap-xxs', className]} {...attrs}>
@@ -18,7 +24,7 @@ const rows = [
     {rows.map((row, rowIndex) => (
       <>
         {rowIndex > 0 && (
-          <div class="border-light max-md:bg-paper row-title border-b uppercase max-md:h-2" aria-hidden="true">
+          <div class="border-light max-md:bg-paper row-title border-b uppercase max-md:h-xxs" aria-hidden="true">
             &nbsp;
           </div>
         )}

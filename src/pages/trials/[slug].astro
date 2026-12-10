@@ -1,9 +1,9 @@
 ---
 /**
- * A trial's page, one per item of `trials` (src/data/projects.js), at /trials/<slug>: its title
- * very large, then its name and description on the left, sticky, its info and every media on the
- * right, in color. On desktop the media are a roll of tape pinned to the screen, the scroll pulls
- * each one to its middle (Home/trialTape.js). The media open full size in the viewer
+ * A trial's page at /trials/<slug>, one per item of `trials` (src/data/projects.js): a huge pixel
+ * title (lib/pixelText), the name and description sticky on the left, the info and media on the
+ * right. On desktop the media scroll as a roll of tape (Home/Trials/scripts/tape.js) and open full
+ * size in the viewer. At the bottom, a link to the next trial (after the last, the first).
  */
 import Layout from '@/layouts/Layout.astro';
 import { trials } from '@/data/projects';
@@ -11,14 +11,16 @@ import { mediaViewer, site, trialPage } from '@/data/site';
 import Icon from '@/components/Common/Icon.vue';
 import Image from '@/components/Common/Image.vue';
 import Text from '@/components/Common/Text.vue';
-import NameRow from '@/components/Home/NameRow.astro';
-import ProjectInfo from '@/components/Home/ProjectInfo.astro';
+import NameRow from '@/components/Home/shared/NameRow.astro';
+import ProjectInfo from '@/components/Home/shared/ProjectInfo.astro';
 
 export function getStaticPaths() {
   return trials.items.map((item, index) => ({ params: { slug: item.slug }, props: { item, index } }));
 }
 
 const { item, index } = Astro.props;
+const nextIndex = (index + 1) % trials.items.length;
+const next = trials.items[nextIndex];
 ---
 
 <Layout title={`${item.title} — ${site.title}`} description={item.description}>
@@ -32,13 +34,17 @@ const { item, index } = Astro.props;
       <Text size="mono" text={trialPage.backLabel} />
     </a>
 
-    <!-- Very large, sized by its column (cqw) -->
-    <div class="@container col-span-12 md:col-span-9 md:col-start-4" data-fade data-delay="0.1">
+    <!-- Huge decorative title sized by its column (cqw), hidden from screen readers (they read the
+         sr-only h1). Relative + isolate: it holds the pixels canvas, which also brings it in, so
+         no data-fade -->
+    <div class="@container relative isolate col-span-12 md:col-span-9 md:col-start-4">
+      <h1 class="sr-only">{item.title}</h1>
       <Text
-        tag-name="h1"
         size="display"
         text={item.title}
+        aria-hidden="true"
         class="text-light block px-cell text-display uppercase"
+        data-trial-title
       />
     </div>
 
@@ -55,7 +61,7 @@ const { item, index } = Astro.props;
       <div class="col-span-6 flex flex-col gap-y-xxs md:col-span-3" data-media-group>
         <ProjectInfo project={item} class="border-light border-t md:mr-px" />
         {item.media?.length > 0 && (
-          // Desktop: as tall as the scroll through the media (set by the script), the frame sticks
+          // Desktop: the script sets its height to the scroll through the media; the frame sticks
           <div data-trial-tape>
             <div class="relative md:sticky md:top-0 md:h-svh md:overflow-clip" data-trial-tape-frame>
               <div class="flex flex-col gap-y-xxs md:absolute md:inset-x-0 md:top-0" data-trial-tape-list>
@@ -68,11 +74,44 @@ const { item, index } = Astro.props;
         )}
       </div>
     </div>
+
+    {next.slug !== item.slug && (
+      <a
+        href={`/trials/${next.slug}`}
+        aria-label={`${trialPage.nextLabel}: ${next.title}`}
+        class="col-span-12 flex flex-col gap-y-xxs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:col-span-6 md:col-start-4"
+        data-fade
+        data-scroll
+        data-trial-next
+      >
+        <Text size="caption" text={trialPage.nextLabel} class="px-cell" />
+        <div class="mx-px">
+          <NameRow title={next.title} index={nextIndex} invert />
+        </div>
+      </a>
+    )}
   </article>
 </Layout>
 
 <script>
-  import { initTrialTape } from '@/components/Home/trialTape';
+  import { initTrialTape } from '@/components/Home/Trials/scripts/tape';
+  import { slideInvert } from '@/components/Home/shared/invert';
+  import { prefersReducedMotion } from '@/lib/motion';
+  import { createPixelTitle } from '@/lib/pixelText';
 
   initTrialTape();
+
+  // The title comes in in pixels once the page is uncovered, then breaks under the cursor
+  createPixelTitle(document.querySelector('[data-trial-title]'));
+
+  // The next trial's name row inverts on hover or focus, like a trial card on the home page
+  const nextLink = document.querySelector('[data-trial-next]');
+  const nextInvert = nextLink?.querySelector('[data-name-row-invert]');
+  if (nextLink && nextInvert) {
+    const setActive = (isActive) => slideInvert(nextInvert, isActive, !prefersReducedMotion());
+    nextLink.addEventListener('pointerenter', () => setActive(true));
+    nextLink.addEventListener('pointerleave', () => setActive(false));
+    nextLink.addEventListener('focus', () => setActive(true));
+    nextLink.addEventListener('blur', () => setActive(false));
+  }
 </script>

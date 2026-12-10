@@ -1,10 +1,9 @@
 ---
 /**
- * A project's name row in the ledger: its title, and its number on the right. A white line 1px in
- * from each side, so the grid lines behind it stay visible.
- *
- * `invert` adds an inverted copy over it, hidden by its clip-path until a script slides it in
- * (`[data-name-row-invert]`, see Work/scripts/invert.js)
+ * A project's name row in the ledger: its title, and its number on the right. Used by Work,
+ * Trials, Capabilities, About and the trial page. White, 1px in from each side so the grid lines
+ * behind it stay visible. `invert` adds an inverted copy on top, clipped away until a script
+ * slides it in (`[data-name-row-invert]`, see shared/invert.js).
  *
  * @example
  * <NameRow title={project.title} index={index} invert />
@@ -22,7 +21,7 @@ const number = formatIndex(index);
   </span>
   {invert && (
     <span
-      class="row-title absolute inset-0 flex justify-between  bg-ink text-paper [clip-path:inset(0_100%_0_0)]"
+      class="row-title absolute inset-0 flex justify-between bg-ink text-paper [clip-path:inset(0_100%_0_0)]"
       aria-hidden="true"
       data-name-row-invert
     >

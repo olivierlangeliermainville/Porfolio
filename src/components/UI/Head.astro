@@ -1,7 +1,7 @@
 ---
 /**
- * The <head/> of the page, extra tags go in its slot. `title` and `description` default to the
- * site's (src/data/site.js)
+ * The <head/> of every page (layouts/Layout.astro): meta tags, fonts, link previews. Extra tags go
+ * in its slot. `title` and `description` default to the site's (src/data/site.js)
  */
 import { Font } from 'astro:assets';
 import { site } from '@/data/site';
@@ -18,6 +18,12 @@ const ogImage = site.ogImage ? new URL(site.ogImage, Astro.site) : null;
   <meta name="generator" content={Astro.generator} />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="canonical" href={canonical} />
+
+  <!-- Arriving from a page transition (lib/pageTransition.js): covered from the first paint. The
+       key and attribute are its STORAGE_KEY and COVERED_ATTRIBUTE -->
+  <script is:inline>
+    if (sessionStorage.getItem('page-transition')) document.documentElement.setAttribute('data-page-transition', '');
+  </script>
 
   <!-- Self-hosted (see `fonts` in astro.config.mjs). Preloaded: only what's above the fold, the
        mono (nav, hero texts) and the display type (hero name) -->

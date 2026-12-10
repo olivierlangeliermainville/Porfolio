@@ -1,4 +1,7 @@
 <script>
+/**
+ * The site's button and link: an <a/> with a `to`, a <button/> otherwise (composables/useInteractiveTag).
+ */
 import { defineComponent } from 'vue';
 
 // Each type carries its own look
@@ -13,6 +16,7 @@ const TYPE_CLASS = {
   link: 'bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-left-bottom bg-no-repeat pb-0.5 transition-[background-size] hover-enabled:bg-[length:100%_1px]'
 };
 
+// Its width
 const WIDTH_CLASS = {
   auto: '',
   full: 'w-full',
@@ -20,6 +24,7 @@ const WIDTH_CLASS = {
   square: 'aspect-square size-11 p-0! [&_.icon]:size-5!'
 };
 
+// See Text.vue: the editor tooling needs a default export here
 export default defineComponent({});
 </script>
 

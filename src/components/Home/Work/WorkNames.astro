@@ -1,7 +1,13 @@
 ---
-
+/**
+ * Desktop: the project names, one row each, with an empty spacer row between two projects. The
+ * list slides past the active line (scripts/desktop.js), which also handles click, drag and the
+ * hover accent. Each name has two copies over it, revealed by their clip-path: the inverted one
+ * (active) and the accent one (hovered).
+ */
 import { projects } from '@/data/projects';
 
+// `null` is a spacer row
 const rows = projects.flatMap((project, index) => (index > 0 ? [null, project.title] : [project.title]));
 ---
 
@@ -38,7 +44,7 @@ const rows = projects.flatMap((project, index) => (index > 0 ? [null, project.ti
           </button>
         </h3>
       ) : (
-        <div class="border-light row-title border-b " aria-hidden="true">
+        <div class="border-light row-title border-b" aria-hidden="true">
           &nbsp;
         </div>
       )

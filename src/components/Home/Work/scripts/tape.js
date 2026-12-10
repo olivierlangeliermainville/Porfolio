@@ -1,3 +1,12 @@
+/**
+ * Desktop: the Work media column drawn as a roll of tape (three.js). The media stay laid out in
+ * the page (WorkMedia, sized and moved by desktop.js) but invisible: they keep the layout and the
+ * pixel canvases. Each one is redrawn on a plane at its place. Under the active line the tape
+ * winds into a spiral roll (the upcoming media, in pixels); over it the passed media bend back a
+ * quarter turn, go straight away from the screen and break into pixels.
+ * Used by desktop.js and Trials/scripts/tape.js. Grey and pixels are drawn in the shader
+ * (lib/mediaPlane): the grey from `getGray`, the pixels from each media's canvas (lib/pixels).
+ */
 import {
   DoubleSide,
   LinearSRGBColorSpace,
@@ -11,36 +20,24 @@ import {
   Vector4,
   WebGLRenderer
 } from 'three';
+import gsap from 'gsap';
 import { BREAK_GLSL, createBreakUniforms, createMediaPlane, getThemeColor, MEDIA_GLSL } from '@/lib/mediaPlane';
 
-/**
- * Desktop: the media column as a roll of tape (three.js). The media stay laid out in the page
- * (WorkMedia, sized and moved by desktop.js), invisible: they keep the clicks, the pixel effect
- * and the layout. Each one is redrawn on a plane at its place, over a strip of tape as wide as the
- * column. Under the active line the tape winds into a roll, a spiral seen from the front: the
- * upcoming media are still wound on it, in pixels, and come together as the scroll pulls the tape
- * up. Over the line, the passed ones bend back a quarter turn, go straight away from the screen
- * and break into pixels. The look is set by the values below.
- *
- * The media's grey and pixels (lib/pixels) are drawn in the shader (lib/mediaPlane): the grey from
- * `getGray`, the pixels from each media's pixel canvas, laid over it.
- */
+const { interpolate } = gsap.utils;
 
 // ─── Rolls ────────────────────────────────────────────────────────────────────────────────────
 // Radius of the roll and of the bend at the top, a share of the column's height. Smaller = tighter
 const ROLL_RADIUS = 1;
-// The flat tape over and under the active line before it winds onto a roll, in column widths.
-// Under it, room for the active media
+// Flat tape above and below the active line before it bends, in column widths. Negative above:
+// the top bend starts under the line
 const FLAT_ABOVE = -0.2;
 const FLAT_BELOW = 0.2;
-// Both sides break into pixels as they bend away, with the scroll, like the hero's name
-// (lib/pixelText), the same way: at the top the passed media break apart, at the bottom the
-// upcoming ones come off the roll in pixels and come together. Gone this far from where the tape
-// starts bending, in radii (a quarter turn is 1.57). Lower = faster
+// Both bends break the media into pixels, like the hero's name (lib/pixelText): passed media
+// break apart at the top, upcoming ones come together off the roll at the bottom. Distance past
+// the bend's start where a media is fully gone, in roll radii (a quarter turn is 1.57). Lower = sooner
 const PIXEL_OUT = 0.8;
-// Where along that way it starts breaking, 0 to 1: before, the media stay sharp as they bend
+// Share of that distance (0 to 1) the media stay sharp before they start breaking
 const PIXEL_START = 0.15;
-// The tiles, their blocks and how scattered they go: the hero name's (lib/pixelText)
 // The tape's thickness in px: the turns of a roll sit this far apart
 const THICKNESS = 1;
 
@@ -48,6 +45,18 @@ const THICKNESS = 1;
 // Field of view, in degrees: the higher, the more the rolls recede in perspective. The flat tape
 // stays at its page size whatever the value
 const FOV = 95;
+// Camera clipping planes, in px from the camera
+const CAMERA_NEAR = 1;
+const CAMERA_FAR = 10000;
+
+// ─── Rendering ────────────────────────────────────────────────────────────────────────────────
+// Highest device pixel ratio rendered: caps the canvas resolution on dense screens
+const MAX_PIXEL_RATIO = 2;
+// Rows of vertices along the tape and along each media plane: more = smoother bends
+const TAPE_SEGMENTS = 1024;
+const MEDIA_SEGMENTS = 64;
+// Rows each media is cut into to find which one is under the cursor (getMediaAt)
+const HIT_TEST_ROWS = 32;
 
 // ─── Tape ─────────────────────────────────────────────────────────────────────────────────────
 // Its color and the lines' (CSS variables of styles/colors.css)
@@ -68,6 +77,9 @@ const SHADE_DARKEST = 0.62;
 const GLOSS_STRENGTH = 0.18;
 const GLOSS_ANGLE = 0.45;
 const GLOSS_SHARPNESS = 40;
+
+// A media counts as gone (not clickable) once this share of its tiles has broken away
+const BROKEN_SHARE = 0.5;
 
 const vertexShader = /* glsl */ `
   uniform vec4 uRect;      // x, y, width, height of the plane laid flat, in canvas px, y down
@@ -116,12 +128,13 @@ const vertexShader = /* glsl */ `
     float above = uTopY - y;
     float angle = -1.0;
     if (below > 0.0) {
-      float k = uThickness / 6.2831853;
-      float rest = uRadius * uRadius - 2.0 * k * below;
+      // Radius lost per radian of turn
+      float spiralStep = uThickness / 6.2831853;
+      float rest = uRadius * uRadius - 2.0 * spiralStep * below;
       // Longer than the tape on the roll: not drawn
       if (rest < 0.0) vCut = 1.0;
-      angle = (uRadius - sqrt(max(rest, 0.0))) / k;
-      float radius = uRadius - k * angle + uLift;
+      angle = (uRadius - sqrt(max(rest, 0.0))) / spiralStep;
+      float radius = uRadius - spiralStep * angle + uLift;
       y = uRollY + radius * sin(angle);
       z = -uRadius + radius * cos(angle);
       vOut = getOut(below);
@@ -211,7 +224,7 @@ export function createTape(
     return null;
   }
   renderer.outputColorSpace = LinearSRGBColorSpace;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
   renderer.sortObjects = false;
   const canvas = renderer.domElement;
   canvas.setAttribute('aria-hidden', 'true');
@@ -220,10 +233,10 @@ export function createTape(
   list.style.opacity = '0';
 
   const scene = new Scene();
-  const camera = new PerspectiveCamera(FOV, 1, 1, 10000);
+  const camera = new PerspectiveCamera(FOV, 1, CAMERA_NEAR, CAMERA_FAR);
 
-  // Shared by every plane
-  const roll = {
+  // Uniforms shared by every plane (the same objects: updating one updates all)
+  const sharedUniforms = {
     uCanvas: { value: new Vector2(1, 1) },
     uRollY: { value: 0 },
     uTopY: { value: 0 },
@@ -240,11 +253,16 @@ export function createTape(
   };
 
   const tape = new Mesh(
-    new PlaneGeometry(1, 1, 1, 1024),
+    new PlaneGeometry(1, 1, 1, TAPE_SEGMENTS),
     new ShaderMaterial({
       vertexShader,
       fragmentShader: tapeFragmentShader,
-      uniforms: { ...roll, uRect: { value: new Vector4() }, uLift: { value: 0 }, uOpacity: { value: TAPE_OPACITY } },
+      uniforms: {
+        ...sharedUniforms,
+        uRect: { value: new Vector4() },
+        uLift: { value: 0 },
+        uOpacity: { value: TAPE_OPACITY }
+      },
       transparent: true,
       side: DoubleSide
     })
@@ -252,7 +270,7 @@ export function createTape(
   tape.visible = TAPE_OPACITY > 0;
   scene.add(tape);
 
-  const mediaGeometry = new PlaneGeometry(1, 1, 1, 64);
+  const mediaGeometry = new PlaneGeometry(1, 1, 1, MEDIA_SEGMENTS);
   const medias = items.map((item, index) => {
     // An image is drawn at the column's width: the biggest it gets
     const plane = createMediaPlane(item, () => list.clientWidth * renderer.getPixelRatio());
@@ -260,7 +278,7 @@ export function createTape(
       vertexShader,
       fragmentShader: mediaFragmentShader,
       uniforms: {
-        ...roll,
+        ...sharedUniforms,
         ...plane.uniforms,
         ...createBreakUniforms(index),
         uLift: { value: MEDIA_LIFT }
@@ -279,43 +297,47 @@ export function createTape(
   const resize = () => {
     const width = column.clientWidth;
     const height = frame.clientHeight;
-    // Up to the frame's top, from the column's: the offsets, not the boxes (the intro moves them)
-    let offset = 0;
+    // The column's distance below the frame's top, from the offsets rather than the boxes (the
+    // intro animation moves the boxes)
+    let columnOffsetTop = 0;
     for (let element = column; element && element !== frame; element = element.offsetParent) {
-      offset += element.offsetTop;
+      columnOffsetTop += element.offsetTop;
     }
-    canvas.style.top = `${-offset}px`;
+    canvas.style.top = `${-columnOffsetTop}px`;
     canvas.style.height = `${height}px`;
     renderer.setSize(width, height, false);
-    roll.uCanvas.value.set(width, height);
+    sharedUniforms.uCanvas.value.set(width, height);
     camera.aspect = width / height;
     camera.position.z = height / 2 / Math.tan((FOV * Math.PI) / 360);
     camera.updateProjectionMatrix();
     medias.forEach((media) => media.rasterize?.());
   };
 
-  const setRect = (rect, box, top, left) => rect.set(box.left - left, box.top - top, box.width, box.height);
+  /** Writes a page box into a `uRect` uniform, relative to the canvas's top-left corner */
+  const setRect = (rect, box, canvasTop, canvasLeft) =>
+    rect.set(box.left - canvasLeft, box.top - canvasTop, box.width, box.height);
 
   /**
-   * Draws the tape. `activeLine` and `bottom` in the column's px: the tape winds `flatAbove` over
-   * and `flatBelow` under the line, within the column's top and `bottom` (its height)
+   * Draws the tape. `activeLineY` and `columnHeight` in the column's px: the tape stays flat from
+   * `flatAbove` over the line to `flatBelow` under it, within the column's top and its height
    */
-  const draw = (activeLine, bottom) => {
-    const { top, left } = canvas.getBoundingClientRect();
-    const columnTop = column.getBoundingClientRect().top - top;
-    const listBox = list.getBoundingClientRect();
-    roll.uRadius.value = ROLL_RADIUS * bottom;
-    roll.uPixelOut.value = pixelOut * roll.uRadius.value;
-    roll.uRollY.value = columnTop + Math.min(activeLine + flatBelow * list.clientWidth, bottom);
-    roll.uTopY.value = columnTop + Math.max(activeLine - flatAbove * list.clientWidth, 0);
-    setRect(tape.material.uniforms.uRect.value, listBox, top, left);
+  const draw = (activeLineY, columnHeight) => {
+    const { top: canvasTop, left: canvasLeft } = canvas.getBoundingClientRect();
+    const columnTop = column.getBoundingClientRect().top - canvasTop;
+    const columnWidth = list.clientWidth;
+    sharedUniforms.uRadius.value = ROLL_RADIUS * columnHeight;
+    sharedUniforms.uPixelOut.value = pixelOut * sharedUniforms.uRadius.value;
+    sharedUniforms.uRollY.value = columnTop + Math.min(activeLineY + flatBelow * columnWidth, columnHeight);
+    sharedUniforms.uTopY.value = columnTop + Math.max(activeLineY - flatAbove * columnWidth, 0);
+    setRect(tape.material.uniforms.uRect.value, list.getBoundingClientRect(), canvasTop, canvasLeft);
 
-    medias.forEach((media, i) => {
+    medias.forEach((media, mediaIndex) => {
       const box = media.item.getBoundingClientRect();
-      setRect(media.uniforms.uRect.value, box, top, left);
-      media.uniforms.uGray.value = getGray(i);
+      setRect(media.uniforms.uRect.value, box, canvasTop, canvasLeft);
+      media.uniforms.uGray.value = getGray(mediaIndex);
 
-      media.update(box, box.bottom > top && box.top < top + frame.clientHeight);
+      const isOnScreen = box.bottom > canvasTop && box.top < canvasTop + frame.clientHeight;
+      media.update(box, isOnScreen);
     });
 
     renderer.render(scene, camera);
@@ -328,25 +350,27 @@ export function createTape(
   // Where a point `y` px down the flat tape is drawn (y, and z toward the screen), or null where
   // it can't be seen: the back of the roll, or broken into pixels at the top
   const bend = (y) => {
-    const radius = roll.uRadius.value;
-    const below = y - roll.uRollY.value;
-    const above = roll.uTopY.value - y;
-    // Half its tiles gone
-    const isBroken = (length) => (length / roll.uPixelOut.value - PIXEL_START) / (1 - PIXEL_START) > 0.5;
+    const radius = sharedUniforms.uRadius.value;
+    const below = y - sharedUniforms.uRollY.value;
+    const above = sharedUniforms.uTopY.value - y;
+    // Same progress as getOut() in the vertex shader, gone past BROKEN_SHARE
+    const isBroken = (length) =>
+      (length / sharedUniforms.uPixelOut.value - PIXEL_START) / (1 - PIXEL_START) > BROKEN_SHARE;
     if (below > 0) {
       if (isBroken(below)) return null;
-      const k = THICKNESS / (2 * Math.PI);
-      const angle = (radius - Math.sqrt(Math.max(0, radius ** 2 - 2 * k * below))) / k;
+      const spiralStep = THICKNESS / (2 * Math.PI);
+      const angle = (radius - Math.sqrt(Math.max(0, radius ** 2 - 2 * spiralStep * below))) / spiralStep;
+      // Past a quarter turn: on the back of the roll
       if (angle > Math.PI / 2) return null;
-      const turn = radius - k * angle;
-      return { y: roll.uRollY.value + turn * Math.sin(angle), z: -radius + turn * Math.cos(angle) };
+      const turn = radius - spiralStep * angle;
+      return { y: sharedUniforms.uRollY.value + turn * Math.sin(angle), z: -radius + turn * Math.cos(angle) };
     }
     if (above > 0) {
       if (isBroken(above)) return null;
       const quarter = (radius * Math.PI) / 2;
       const angle = Math.min(above, quarter) / radius;
       return {
-        y: roll.uTopY.value - radius * Math.sin(angle),
+        y: sharedUniforms.uTopY.value - radius * Math.sin(angle),
         z: -radius + radius * Math.cos(angle) - Math.max(0, above - quarter)
       };
     }
@@ -356,11 +380,11 @@ export function createTape(
   // The media drawn at this point of the screen, the closest one if they overlap
   const getMediaAt = (clientX, clientY) => {
     const { top, left } = canvas.getBoundingClientRect();
-    const [width, height] = [roll.uCanvas.value.x, roll.uCanvas.value.y];
+    const [width, height] = [sharedUniforms.uCanvas.value.x, sharedUniforms.uCanvas.value.y];
     const x = clientX - left;
     const y = clientY - top;
     // The screen point of a point of the tape
-    const project = (pointX, point) => {
+    const toScreen = (pointX, point) => {
       const scale = camera.position.z / (camera.position.z - point.z);
       return { x: width / 2 + (pointX - width / 2) * scale, y: height / 2 + (point.y - height / 2) * scale };
     };
@@ -368,21 +392,20 @@ export function createTape(
     let hit = null;
     medias.forEach((media) => {
       const rect = media.material.uniforms.uRect.value;
-      const rows = 32;
       let previous = null;
-      for (let row = 0; row <= rows; row++) {
-        const point = bend(rect.y + (rect.w * row) / rows);
+      for (let row = 0; row <= HIT_TEST_ROWS; row++) {
+        const point = bend(rect.y + (rect.w * row) / HIT_TEST_ROWS);
         const current = point && {
           z: point.z,
-          left: project(rect.x, point),
-          right: project(rect.x + rect.z, point)
+          left: toScreen(rect.x, point),
+          right: toScreen(rect.x + rect.z, point)
         };
         if (current && previous && (!hit || current.z > hit.z)) {
-          const [from, to] = [previous.left.y, current.left.y];
-          const share = (y - from) / (to - from);
+          // How far the cursor is between the two rows on screen, 0 to 1
+          const share = (y - previous.left.y) / (current.left.y - previous.left.y);
           if (share >= 0 && share <= 1) {
-            const lineLeft = previous.left.x + (current.left.x - previous.left.x) * share;
-            const lineRight = previous.right.x + (current.right.x - previous.right.x) * share;
+            const lineLeft = interpolate(previous.left.x, current.left.x, share);
+            const lineRight = interpolate(previous.right.x, current.right.x, share);
             if (x >= lineLeft && x <= lineRight) hit = { media, z: current.z };
           }
         }

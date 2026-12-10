@@ -1,3 +1,8 @@
+/**
+ * Picks the element behind an interactive component: an <a/> with a `to`, a <button/> otherwise,
+ * or a forced tag, with the attributes that go with it. Used by Common/Button.vue. Depends on
+ * lib/url.
+ */
 import { computed, toValue } from 'vue';
 import { isExternalLink } from '@/lib/url';
 
@@ -27,7 +32,9 @@ export function useInteractiveTag(options) {
   const opensNewWindow = computed(() => {
     if (overrideTag.value || !to.value) return false;
 
-    return toValue(options.newWindow) ?? (isExternalLink(to.value) && !/^(mailto|tel):/i.test(to.value));
+    // External, but not `mailto:` and `tel:`, which open an app
+    const isMailOrPhone = /^(mailto|tel):/i.test(to.value);
+    return toValue(options.newWindow) ?? (isExternalLink(to.value) && !isMailOrPhone);
   });
 
   const tag = computed(() => {

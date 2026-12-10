@@ -23,12 +23,15 @@
   --color-ink: #0a0a0a;
   /* (21:1, the maximum) the accent, darker than the text: hovers, highlight fills, text selection */
   --color-accent: #000000;
-  /* The grid lines, drawn in difference (mix-blend-difference): light on paper (as light), faint on
-     the dark sections */
-  --color-line: #1d1d1d;
+  /* The grid lines, drawn in multiply (mix-blend-multiply): light on paper (as light), gone on
+     black (the sides, and the dark sections, which draw their own: Home/DarkSections/scripts/face.js) */
+  --color-line: #e2e2e2;
+  /* Under the page: the page is a sheet of paper over the screen (Layout's data-sheet), this shows
+     around it as it rolls (Home/Capabilities/scripts/roll.js) */
+  --color-under: #000000;
 }
 
-/* The sections after What I do, on black (Home/DarkSections): the palette turned over */
+/* The sections after Capabilities, on black (Home/DarkSections): the palette turned over */
 .theme-dark {
   --color-paper: #000000;
   --color-light: #262626;

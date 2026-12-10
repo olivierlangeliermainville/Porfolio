@@ -1,0 +1,48 @@
+---
+/**
+ * The 404 page: the error code huge and in pixels, like a trial's title (lib/pixelText
+ * createPixelTitle), breaking under the cursor. Under it, a line of text and a link home.
+ * Text: `notFound` in src/data/site.js.
+ */
+import Layout from '@/layouts/Layout.astro';
+import { notFound, site } from '@/data/site';
+import Icon from '@/components/Common/Icon.vue';
+import Text from '@/components/Common/Text.vue';
+---
+
+<Layout title={`${notFound.title} — ${site.title}`} description={notFound.text}>
+  <!-- Fills the screen below the nav: the code at the bottom left, its text beside it on desktop,
+       under it on mobile -->
+  <article class="container-page grid-layout-12 min-h-[calc(100svh-var(--spacing-nav))] content-end gap-y-xs pt-nav pb-section">
+    <!-- Huge decorative code, as wide as its columns (cqw, see --text-giant), hidden from screen
+         readers (they read the sr-only h1). Relative + isolate: it holds the pixels canvas -->
+    <div class="@container relative isolate col-span-12 md:col-span-6 md:row-start-1">
+      <h1 class="sr-only">{notFound.title}</h1>
+      <Text
+        size="display"
+        text={notFound.code}
+        aria-hidden="true"
+        class="block px-cell text-giant leading-none whitespace-nowrap uppercase"
+        data-not-found-code
+      />
+    </div>
+
+    <div
+      class="col-span-12 flex flex-col gap-y-xs self-end md:col-span-3 md:col-start-10 md:row-start-1"
+      data-fade
+      data-delay="0.2"
+    >
+      <Text tag-name="p" size="mono" text={notFound.text} class="border-light block border-t px-cell pt-xxs" />
+      <a href="/" class="flex w-fit items-center gap-xxxs px-cell link-hover">
+        <Icon name="arrow" class="rotate-180" />
+        <Text size="mono" text={notFound.homeLabel} />
+      </a>
+    </div>
+  </article>
+</Layout>
+
+<script>
+  import { createPixelTitle } from '@/lib/pixelText';
+
+  createPixelTitle(document.querySelector('[data-not-found-code]'));
+</script>

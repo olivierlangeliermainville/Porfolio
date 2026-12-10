@@ -36,6 +36,7 @@ export const projects = [
   {
     title: 'Superqueer',
     year: 2026,
+    link: { label: 'https://superqueer.ca', to: 'https://www.superqueer.ca' },
     stack: 'Astro, Vue.js, TailwindCSS, GraphQL, DatoCMS, GSAP, GLSL, Lenis',
     media: [
       {
@@ -63,6 +64,21 @@ export const projects = [
         ar: '1602/1006'
       }
     ]
+  },
+  {
+    // TODO: media (a project without media is skipped by the Work scroll), and its link once it's live
+    // (chickenfarmers.ca still serves the old site)
+    title: 'Chicken B2B',
+    year: 2026,
+    stack: 'Nuxt, Vue.js, TailwindCSS, GraphQL, DatoCMS, Algolia, GSAP, Netlify',
+    media: []
+  },
+  {
+    // TODO: media (a project without media is skipped by the Work scroll)
+    title: 'Le Pouce',
+    year: 2026,
+    stack: 'Nuxt, Vue.js, Three.js, Rapier, GLSL, GSAP, TailwindCSS',
+    media: []
   }
 ];
 
@@ -106,12 +122,11 @@ export const trials = {
       ]
     },
     {
-      // TODO: real title, year and stack
       slug: 'env',
       title: 'Env',
       year: 2026,
       link: { label: 'https://env-test-threejs.netlify.app', to: 'https://env-test-threejs.netlify.app/' },
-      stack: 'Three.js, WebGL, GLSL',
+      stack: 'Three.js, GLSL, Vite',
       description:
         'I wanted to build an immersive environment on the web, and use it to learn instancing and performance optimization at this level of detail. So I vibe coded it, focusing on the big picture to really grasp the performance tactics rather than every line. Alongside it, I wrote a companion library that explains each choice and how the whole thing works. In short: a vibe coded project made for me to read, dissect and understand.',
       media: [
@@ -129,13 +144,13 @@ export const trials = {
       ]
     },
     {
-      // TODO: real year, stack and description
       slug: 'shader',
       title: 'Shader',
       year: 2026,
-      stack: 'Three.js, WebGL, GLSL',
+      link: { label: 'GitHub', to: 'https://github.com/dolby2001/shaders' },
+      stack: 'Nuxt, TresJS, Three.js, GLSL, GSAP',
       description:
-        'A playground of custom shaders, all applied to the same fire hydrant model. Flip through them one by one or see them side by side in a grid.',
+        'A playground of custom shaders, all applied to the same rusted fire hydrant model. Heatmaps, ASCII, bitmap, gradient lines, a wobble that stretches the mesh: fourteen materials written by hand to learn how a fragment shader thinks. Flip through them one by one or see them side by side in a grid.',
       media: [
         {
           src: '/trials/shader/shader.mp4',
@@ -143,39 +158,50 @@ export const trials = {
           ar: '2066/1578'
         }
       ]
+    },
+    {
+      // TODO: media
+      slug: 'uniform',
+      title: 'Uniform',
+      year: 2026,
+      stack: 'Astro, Vue.js, TailwindCSS, WebGL2, GLSL, Playwright',
+      description:
+        'The shader playground grew up. Uniform is a library of copy-paste WebGL2 fragment shaders, explained: over thirty effects, from caustics and VHS tape to riso print and wormholes, each with a live preview, controls, readable GLSL to copy and a self-contained Vue component to download. A builder lets you stack effects into layers and take the result away as code. Every shader is validated at build time, so what you copy compiles.',
+      media: []
+    },
+    {
+      // TODO: media
+      slug: 'web-weight',
+      title: 'Web Weight',
+      year: 2026,
+      stack: 'Astro, Vue.js, Three.js, GLSL, Playwright, TailwindCSS',
+      description:
+        'How heavy is a website, really? Web Weight crawls a site with a headless browser, records every file each page downloads and measures its real transfer size. Then it draws the weight: every file falls as a thread of particles, colored by type (images, scripts, fonts, styles, video), so a bloated site literally pours down the screen. The crawler was built to never lose data silently, and the scene to hold close to a million particles without dropping frames.',
+      media: []
+    },
+    {
+      // TODO: media
+      slug: 'accessible-creative-components',
+      title: 'Accessible Creative Components',
+      year: 2026,
+      link: {
+        label: 'GitHub',
+        to: 'https://github.com/olivierlangeliermainville/AccessibleCreativeWebComponents'
+      },
+      stack: 'React, TypeScript, TailwindCSS, Vitest, jest-axe, tsup',
+      description:
+        'The components I rebuild on every project, built once and properly: a carousel (infinite, draggable, autoplay with play/pause, dots) and an accordion and drawer, all keyboard and screen reader friendly and respecting reduced motion. Each one is tested with axe, works with server components, and documents the decisions behind it. Creative on the outside, accessible on the inside.',
+      media: []
+    },
+    {
+      // TODO: media
+      slug: 'playground',
+      title: 'Playground',
+      year: 2026,
+      stack: 'Nuxt, Vue.js, GSAP, Three.js, TensorFlow.js',
+      description:
+        'A scratchpad for micro-interactions: blob and typing buttons, letters that pop, a circular carousel, a cursor trail, and a video shader that uses body segmentation to separate the person from the background in real time. Small ideas, tried quickly, kept when they stick.',
+      media: []
     }
-    // Hidden until they have their own description and media (they were copies of Shader)
-    // {
-    //   // TODO: real year, stack and description
-    //   slug: 'web-weight',
-    //   title: 'Web Weight',
-    //   year: 2026,
-    //   stack: 'Three.js, WebGL, GLSL',
-    //   description:
-    //     'A playground of custom shaders, all applied to the same fire hydrant model. Flip through them one by one or see them side by side in a grid.',
-    //   media: [
-    //     {
-    //       src: '/trials/shader/shader.mp4',
-    //       alt: 'Flipping through shaders on a 3D fire hydrant, from red and blue to toon shading',
-    //       ar: '2066/1578'
-    //     }
-    //   ]
-    // },
-    // {
-    //   // TODO: real year, stack and description
-    //   slug: 'shader-builder',
-    //   title: 'Shader Builder',
-    //   year: 2026,
-    //   stack: 'Three.js, WebGL, GLSL',
-    //   description:
-    //     'A playground of custom shaders, all applied to the same fire hydrant model. Flip through them one by one or see them side by side in a grid.',
-    //   media: [
-    //     {
-    //       src: '/trials/shader/shader.mp4',
-    //       alt: 'Flipping through shaders on a 3D fire hydrant, from red and blue to toon shading',
-    //       ar: '2066/1578'
-    //     }
-    //   ]
-    // }
   ]
 };

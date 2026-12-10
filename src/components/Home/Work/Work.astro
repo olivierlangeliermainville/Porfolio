@@ -1,20 +1,20 @@
 ---
 /**
- * The featured projects
+ * The featured projects section (#work), used on the home page (pages/index.astro).
  *
  * Desktop: the section is one screen tall per project and its frame sticks to the top, over the
  * band with the index and the active project's title (WorkBand). Scrolling raises a line from the
  * bottom to the top and slides the names (WorkNames) and the media (WorkMedia) past it. When a
  * project's first media reaches the line, a switch plays: the old info folds away, the name is
  * marked, the index and the title roll, the media turn to color, then the new info unfolds.
- * The behavior is in scripts/, desktop in scripts/desktop.js.
+ * Behavior: scripts/index.js (initWork) picks scripts/desktop.js or scripts/mobile.js.
  *
  * Mobile: a plain list (WorkMobile).
  */
 import { projects } from '@/data/projects';
 import { work } from '@/data/site';
 import Text from '@/components/Common/Text.vue';
-import ProjectInfo from '../ProjectInfo.astro';
+import ProjectInfo from '@/components/Home/shared/ProjectInfo.astro';
 import WorkBand from './WorkBand.astro';
 import WorkMedia from './WorkMedia.astro';
 import WorkMobile from './WorkMobile.astro';
@@ -37,11 +37,12 @@ import WorkNames from './WorkNames.astro';
   <div class="sticky top-0 hidden h-svh flex-col pt-xs pb-(--band-height) md:flex" data-work-frame>
     <!-- On the left half, ending on the center gutter like on mobile (WorkMobile) -->
     <div class="grid-layout-12">
-      <!-- Ghost until the section starts (pinned), then the foreground (`data-started`, set by the script) -->
+      <!-- Secondary like the other sections' headings until the section starts (pinned), then the
+           foreground (`data-started`, set by the script) -->
       <Text
         tag-name="h2"
         text={work.title}
-        class="text-light data-started:text-ink col-span-6 mr-cell text-end normal-case! transition-colors duration-500 motion-reduce:transition-none"
+        class="text-mid data-started:text-ink col-span-6 mr-cell text-end normal-case! transition-colors duration-500 motion-reduce:transition-none"
         data-work-heading
       />
     </div>
@@ -56,7 +57,7 @@ import WorkNames from './WorkNames.astro';
           // the text still at the cell's margin
           class:list={[
             'col-span-3',
-            key === 'name' ? 'border-light mx-px pb-1 border-b pl-[calc(var(--spacing-cell)-1px)]' : 'ml-cell'
+            key === 'name' ? 'border-light mx-px pb-xxxs border-b pl-[calc(var(--spacing-cell)-1px)]' : 'ml-cell'
           ]}
         />
       ))}

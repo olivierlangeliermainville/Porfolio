@@ -1,6 +1,11 @@
 <script>
+/**
+ * Every text of the site, in one of the type scale sizes (src/styles/fonts.css), as plain text or
+ * html.
+ */
 import { defineComponent } from 'vue';
 
+// The type scale size and family of each `size`
 const SIZE_CLASS = {
   'heading-1': 'text-heading-1 font-primary',
   'heading-2': 'text-heading-2 font-primary',
@@ -13,8 +18,8 @@ const SIZE_CLASS = {
   caption: 'text-caption font-primary uppercase text-mid',
   // Very large type, the font-size is added where it's used: text-display for one line titles (see
   // src/styles/fonts.css), or sized on their column for stacked letters.
-  // Upright and tightly tracked: regular here, medium on the hero's name. The leading was set for
-  // Instrument Serif's metrics (with `pt-[0.053em]` where it's used)
+  // Upright and tightly tracked: regular here, medium on the hero's name. Tight leading, paired with
+  // a `pt-[0.053em]` or `pb-[0.053em]` where it's used
   display: 'font-display leading-[0.82] tracking-[-0.04em]'
 };
 

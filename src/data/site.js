@@ -57,8 +57,6 @@ export const mediaViewer = {
 export const about = {
   // Shown small over the section, like the other section headings
   title: 'About',
-  // On the left half, a file in public/. `label` on the line under it, next to your name
-  portrait: { src: '/me.webp', alt: 'Olivier walking down a tree-lined path, seen from behind', label: 'Portrait' },
   // The cells on the right half: the facts first
   factsTitle: 'In short',
   facts: [
@@ -79,52 +77,66 @@ export const about = {
   ]
 };
 
-// What I do, between Trials and About: a ledger row per category, its text and its tools
+// Capabilities (titled "What I do"), between Trials and About: a ledger row per category, its text and its tools
 export const capabilities = {
   title: 'What I do',
   toolsLabel: 'Tools',
+  // Under a figure that has `trials`: '+ 3 trials'
+  trialsLabel: 'trials',
   figureLabel: 'In a number',
   deliverablesLabel: 'Deliverables',
+  // Every claim below is backed by the code, counted in December 2026.
+  // - figure.value counts client projects I built myself (where I'm the main contributor), not the ones I only
+  //   did a few tickets on. The photobooths count as one: a template I built, reused for each event.
+  // - figure.trials (optional) is shown smaller under it: how many of my trials (src/data/projects.js) use it too.
   items: [
     {
       title: 'Motion',
-      text: 'Interfaces that respond: scroll-driven sequences, page transitions and small interactions that give a site its rhythm, tuned frame by frame.',
-      tools: ['GSAP', 'Motion.dev', 'Lenis', 'SplitText', 'RAF'],
-      // DRAFT: a figure that sums it up, and what I make
-      figure: { value: '60', label: 'Frames per second, the budget every animation is held to' },
-      deliverables: ['Scroll sequences', 'Page transitions', 'Micro-interactions', 'Text animations']
+      text: 'Interfaces that respond: scroll-driven sequences, page transitions, split text and small interactions that give a site its rhythm, with smooth scrolling when the design calls for it.',
+      tools: ['GSAP', 'ScrollTrigger', 'SplitText', 'Lenis', 'requestAnimationFrame'],
+      figure: { value: '7', label: 'Client projects I built that animate with GSAP', trials: 3 },
+      deliverables: ['Scroll sequences', 'Page transitions', 'Text animations', 'Micro-interactions']
     },
     {
       title: '3D & shaders',
-      text: 'Real-time graphics in the browser, from custom GLSL effects on images and video to full Three.js scenes, kept light enough to run everywhere.',
-      tools: ['Three.js', 'WebGL', 'GLSL', 'Canvas'],
-      // DRAFT: a figure that sums it up, and what I make
-      figure: { value: '16ms', label: 'Per frame, the GPU included, on a mid-range phone' },
-      deliverables: ['Image & video effects', 'Three.js scenes', 'Custom shaders', 'Generative visuals']
+      text: 'Real-time graphics in the browser: custom GLSL effects on images, video and gradients, and Three.js scenes with models, physics and particles.',
+      tools: ['Three.js', 'GLSL', 'WebGL', 'Canvas 2D', 'Rapier'],
+      figure: { value: '3', label: 'Client projects I built with custom shaders or 3D', trials: 6 },
+      deliverables: ['Image & video effects', 'Custom shaders', 'Three.js scenes', 'Data visualizations']
     },
     {
       title: 'Accessibility',
-      text: 'Expressive sites that everyone can use: semantic markup, keyboard and screen reader support, and every animation respecting reduced motion.',
-      tools: ['WCAG 2.2', 'Semantic HTML', 'ARIA', 'Reduced motion'],
-      // DRAFT: a figure that sums it up, and what I make
-      figure: { value: 'AA', label: 'The WCAG 2.2 level every site ships at' },
-      deliverables: ['Keyboard navigation', 'Screen reader support', 'Reduced-motion']
+      text: 'Expressive sites that stay usable: semantic markup, keyboard and focus handling, ARIA where HTML falls short, and animations that respect reduced motion.',
+      tools: ['Semantic HTML', 'ARIA', 'Reduced motion', 'axe'],
+      figure: { value: '6', label: 'Client projects I built with reduced-motion support', trials: 3 },
+      deliverables: ['Keyboard navigation', 'Focus management', 'Screen reader support', 'Reduced motion']
     },
     {
       title: 'Programming',
-      text: 'Clean, documented front-end code: components that are easy to reuse, performance budgets and builds that stay fast as projects grow.',
-      tools: ['JavaScript', 'TypeScript', 'Node.js', 'Vite'],
-      // DRAFT: a figure that sums it up, and what I make
-      figure: { value: '100', label: 'The Lighthouse score aimed for on every build' },
-      deliverables: ['Component libraries', 'Performance budgets', 'Documentation']
+      text: 'Clean, documented front-end code: reusable components, typed when it helps, tested when it matters, and a README that explains the decisions behind it.',
+      tools: ['JavaScript', 'TypeScript', 'Node.js', 'Vite', 'Vitest', 'Playwright'],
+      figure: { value: '1000+', label: 'Commits on the client projects I built' },
+      deliverables: ['Component libraries', 'Tests', 'Documentation', 'Build scripts']
     },
     {
       title: 'Stack',
-      text: 'The frameworks and CMSs I ship with day to day, picked per project: static when it can be, server-rendered when it needs to be.',
-      tools: ['Vue.js', 'Nuxt', 'Astro', 'React', 'TailwindCSS', 'DatoCMS', 'Storyblok', 'GraphQL', 'Algolia', 'Amplify', 'Netlify'],
-      // DRAFT: a figure that sums it up, and what I make
-      figure: { value: '8', label: 'Frameworks, CMSs and tools in rotation' },
-      deliverables: ['Static sites', 'Server-rendered apps', 'Headless CMS setups', 'GraphQL APIs']
+      text: 'The frameworks and services I ship with day to day, picked per project: static when it can be, server-rendered when it needs to be, a desktop app when it runs on a kiosk.',
+      tools: [
+        'Vue.js',
+        'Nuxt',
+        'Astro',
+        'React',
+        'TailwindCSS',
+        'DatoCMS',
+        'Storyblok',
+        'GraphQL',
+        'Algolia',
+        'Electron',
+        'Amplify',
+        'Netlify'
+      ],
+      figure: { value: '4', label: 'Client sites I built on DatoCMS, the headless CMS I know best' },
+      deliverables: ['Static sites', 'Server-rendered apps', 'Headless CMS setups', 'Search with Algolia']
     }
   ]
 };
@@ -160,9 +172,20 @@ export const nav = [
   { label: 'Contact', to: '/#contact' }
 ];
 
+// The page for a link that leads nowhere (pages/404.astro)
+export const notFound = {
+  title: 'Page not found',
+  // Very large, in pixels
+  code: '404',
+  text: 'This page doesn’t exist, or not anymore. The grid is still here though.',
+  homeLabel: 'Back home'
+};
+
 // A trial's page (pages/trials/[slug].astro)
 export const trialPage = {
   backLabel: 'All trials',
   // The card's link on the home page, read before its title
-  openLabel: 'See the trial'
+  openLabel: 'See the trial',
+  // At the bottom of a trial's page, over the next trial's name (the first one after the last)
+  nextLabel: 'Next trial'
 };

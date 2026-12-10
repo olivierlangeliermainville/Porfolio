@@ -1,12 +1,16 @@
 ---
+/**
+ * The home page: every section in order. Each lives in src/components/Home/<Section>/, its
+ * content in src/data/.
+ */
 import Layout from '@/layouts/Layout.astro';
-import Hero from '@/components/Home/Hero.astro';
+import Hero from '@/components/Home/Hero/Hero.astro';
 import Work from '@/components/Home/Work/Work.astro';
-import Trials from '@/components/Home/Trials.astro';
-import Capabilities from '@/components/Home/Capabilities.astro';
-import DarkSections from '@/components/Home/DarkSections.astro';
-import About from '@/components/Home/About.astro';
-import Contact from '@/components/Home/Contact.astro';
+import Trials from '@/components/Home/Trials/Trials.astro';
+import Capabilities from '@/components/Home/Capabilities/Capabilities.astro';
+import DarkSections from '@/components/Home/DarkSections/DarkSections.astro';
+import About from '@/components/Home/About/About.astro';
+import Contact from '@/components/Home/Contact/Contact.astro';
 ---
 
 <Layout>

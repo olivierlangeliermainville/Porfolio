@@ -1,6 +1,7 @@
 <script>
 import { defineComponent } from 'vue';
 
+// See Text.vue: the editor tooling needs a default export here
 export default defineComponent({});
 </script>
 

@@ -15,9 +15,9 @@
 }
 
 @theme {
-  /* Set by <Font/>, it already includes the fallbacks */
+  /* Set by <Font/>, it already includes the fallbacks. Headings, buttons, mono and caption sizes */
   --font-primary: var(--font-space-mono);
-  /* The headings and body sizes: the display type too */
+  /* Body and label sizes */
   --font-secondary: var(--font-space-mono);
   /* The very large titles only, see --text-display below */
   --font-display: var(--font-geist);
@@ -61,8 +61,7 @@
   --text-button--letter-spacing: 0;
   --text-button--font-weight: 600;
 
-  /* Primary font, small uppercase text used everywhere: nav, infos, paragraphs */
-  /* 12px at every width (it used to shrink to 11px on desktop) */
+  /* Primary font, small uppercase text used everywhere: nav, infos, paragraphs. 12px at every width */
   --text-mono: calc((12 / 16) * 1rem);
   --text-mono--line-height: 1.25;
   --text-mono--letter-spacing: 0;
@@ -74,9 +73,12 @@
   --text-caption--letter-spacing: 0;
   --text-caption--font-weight: 400;
 
-  /* Secondary font, the one size of the very large one line titles: the hero's name, the Work
+  /* Display font, the one size of the very large one line titles: the hero's name, the Work
      band's index, About's title, Contact's stacked letters. In cqw of the nearest @container (the
      page's width), the name spans it. Only the font-size: <Text size="display"/> sets the rest.
      The mobile hero's stacked initials are sized on their own column instead */
   --text-display: 14cqw;
+  /* The 404's code: the display type, as wide as its column (cqw), inside its px-cell inset.
+     1.8: the width of "404" in Geist with the display's letter-spacing (1.77em), and a hair of room */
+  --text-giant: calc((100cqw - 2 * var(--spacing-cell)) / 1.8);
 }

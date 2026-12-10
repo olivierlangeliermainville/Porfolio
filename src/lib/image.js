@@ -1,3 +1,8 @@
+/**
+ * Reads the media written in src/data: tells videos from images and normalizes the three ways an
+ * image can be written. Used by Common/Image.vue, UI/MediaViewer.astro and lib/mediaReel.js.
+ */
+
 /** Video files, played muted and looped by <Image/> instead of shown as an image */
 const VIDEO_EXTENSION = /\.(mp4|webm|mov|m4v)([?#]|$)/i;
 

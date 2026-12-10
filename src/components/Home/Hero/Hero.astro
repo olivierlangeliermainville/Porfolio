@@ -1,0 +1,104 @@
+---
+/**
+ * Hero: fills the first screen under the nav with a paper band holding the name (the stacked
+ * initials on mobile) and three short texts. The intro and the name's pixels are in scripts/index.js;
+ * on desktop, scrolling to Work hands the name over to Work's band as its 00 (scripts/handoff.js).
+ * Content comes from data/site.js (profile).
+ */
+import { profile } from '@/data/site';
+import Clock from '@/components/Common/Clock.astro';
+import Text from '@/components/Common/Text.vue';
+
+
+// The texts sit over the name (the initials on mobile) and its media (lib/mediaReel): a paper
+// highlight, line by line, keeps them readable. It reaches past the text by a small inset without
+// moving it, inside the scroll-out's clip
+const HIGHLIGHT = '-mx-xxxs box-decoration-clone bg-paper px-xxxs';
+---
+
+<!-- Mobile: the band and its stacked initials fill the first screen under the nav (--hero-fold:
+     the nav is its top padding and a line of mono text, see UI/Nav.astro) -->
+<section
+  class="flex min-h-(--hero-fold) flex-col overflow-x-clip justify-center [--hero-fold:calc(100svh-var(--spacing-xxs)-var(--text-mono)*var(--text-mono--line-height))] md:min-h-[calc(100svh-2rem)]"
+>
+  <!-- Content centered so it stays in the middle while the intro opens the band (scripts/index.js) -->
+  <div hero-container class="border-light relative z-50 flex overflow-clip flex-col justify-center border-y bg-paper">
+    <div class="container-page grid-layout-12 items-center text-center @container md:text-left">
+      <h1 class="sr-only">{profile.name}</h1>
+
+      <!-- The name: on one line on desktop, the initials stacked on mobile. On mobile, each
+           letter's line (0.82 leading + 0.053em over it) takes a third of the fold, less the
+           band's borders: (fold - 2px) / (3 * 0.873) -->
+      <Text
+        hero-name-desktop
+        size="display"
+        text={profile.displayName}
+        aria-hidden="true"
+        class="text-ghost select-none col-span-12 col-start-1 row-start-1 hidden px-[5px] font-medium pb-[0.053em] text-left text-display whitespace-nowrap md:block"
+      />
+      <!-- The initials share the band's rows (subgrid) with the texts, in one box for their pixels
+           and media (scripts/index.js) -->
+      <div
+        hero-initials
+        aria-hidden="true"
+        class="text-ghost col-span-12 col-start-1 row-span-3 row-start-1 grid grid-rows-subgrid select-none md:hidden"
+      >
+        {[...profile.initials].map((letter, index) => (
+          <Text
+            size="display"
+            text={letter}
+            class="font-medium pt-[0.053em] text-[calc((var(--hero-fold)-2px)/2.619)]"
+            style={{ gridRowStart: index + 1 }}
+          />
+        ))}
+      </div>
+
+      <!-- The texts start a cell in from their grid line, like the rest of the page (--spacing-cell).
+           They leave on the first scroll, from the top of the page (data-scroll-out, see useScrollOut).
+           Highlighted over the name (HIGHLIGHT) -->
+      <Text
+        hero-data
+        data-scroll-out
+        data-scroll-out-start="0"
+        data-scroll-out-end="+=160"
+        tag-name="p"
+        size="mono"
+        class="col-span-12 col-start-1 row-start-1 px-cell md:col-span-3 md:col-start-1"
+      >
+        <span class={HIGHLIGHT}>
+          {profile.role}
+        </span>
+      </Text>
+      <Text
+        hero-data
+        data-scroll-out
+        data-scroll-out-start="0"
+        data-scroll-out-end="+=160"
+        tag-name="p"
+        size="mono"
+        class="col-span-8 col-start-3 row-start-2 px-cell md:col-span-3 md:col-start-5 md:row-start-1"
+      >
+        <span class={HIGHLIGHT}>{profile.intro}</span>
+      </Text>
+      <Text
+        hero-data
+        data-scroll-out
+        data-scroll-out-start="0"
+        data-scroll-out-end="+=160"
+        tag-name="p"
+        size="mono"
+        class="col-span-12 col-start-1 row-start-3 px-cell md:col-span-3 md:col-start-10 md:row-start-1 md:text-right"
+      >
+        <span class={HIGHLIGHT}>
+          {profile.location} - <Clock timeZone={profile.timeZone} />
+        </span>
+      </Text>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { initHero } from './scripts';
+
+  initHero();
+</script>

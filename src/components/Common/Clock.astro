@@ -1,6 +1,7 @@
 ---
 /**
- * The current time in a time zone, ex: `14:05`. Rendered at build time, then kept current
+ * The current time in a time zone, ex: `14:05`. Rendered at build time, then kept current in the
+ * browser. Used by Home/Hero and Home/Contact. Depends on lib/format.
  *
  * @example
  * <Clock timeZone="America/Toronto" />
@@ -17,6 +18,7 @@ const { timeZone } = Astro.props;
 <script>
   import { formatTime } from '@/lib/format';
 
+  // How often the time is rewritten, in ms
   const UPDATE_INTERVAL = 10000;
 
   document.querySelectorAll<HTMLElement>('[data-clock]').forEach((clock) => {

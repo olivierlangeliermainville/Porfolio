@@ -1,0 +1,79 @@
+---
+/**
+ * The Trials section of the home page: a grid of cards (four across on desktop), each linking to
+ * its trial's page (pages/trials/[slug].astro). A card is its name row, its media stacked (the
+ * first one, its cover, shown), one bar per media (the shown one in ink), its year and a counter
+ * (`01/04`). Data: `trials` in src/data/projects.js. Script: ./scripts/index.js.
+ * The flip stays flat on purpose: the next section (Capabilities) already uses a cylinder.
+ */
+import { trials } from '@/data/projects';
+import { projectInfo, trialPage } from '@/data/site';
+import Image from '@/components/Common/Image.vue';
+import Text from '@/components/Common/Text.vue';
+import { formatIndex, padNumber } from '@/lib/format';
+import NameRow from '@/components/Home/shared/NameRow.astro';
+---
+
+<section id="trials" class="container-page grid-layout-12 gap-y-xl pt-l" data-trials>
+  <!-- Mobile: visible, like Work's heading (WorkMobile). Desktop: screen readers only, the Work band shows it -->
+  <Text tag-name="h2" text={trials.title} class="text-mid col-span-6 mr-cell text-end normal-case! md:sr-only" />
+
+  <ol class="col-span-12 grid-layout-12 gap-y-xl">
+    {trials.items.map((item, index) => (
+      <li class="col-span-12 sm:col-span-6 md:col-span-3">
+        <a
+          href={`/trials/${item.slug}`}
+          aria-label={`${trialPage.openLabel}: ${item.title}`}
+          class="group flex flex-col gap-y-xxs mx-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          data-trial
+        >
+          <NameRow title={item.title} index={index} invert />
+
+          {item.media?.length > 0 && (
+            <div class="relative aspect-4/3" data-trial-media>
+              {item.media.map((media, mediaIndex) => (
+                <Image
+                  image={media}
+                  class={mediaIndex > 0 ? 'absolute! inset-0 invisible' : 'absolute! inset-0'}
+                  data-trial-frame
+                />
+              ))}
+            </div>
+          )}
+
+          <!-- Rendered on every card (invisible with a single media) so all cards keep the same height -->
+          {item.media?.length > 0 && (
+            <div class={`flex gap-px ${item.media.length > 1 ? '' : 'invisible'}`} aria-hidden="true">
+              {item.media.map((_, mediaIndex) => (
+                <span
+                  class="border-light data-current:border-ink flex-1 border-t-2 transition-colors duration-(--duration-fast) motion-reduce:transition-none"
+                  data-current={mediaIndex === 0 ? '' : undefined}
+                  data-trial-bar
+                />
+              ))}
+            </div>
+          )}
+
+          <div class="border-light flex items-baseline justify-between gap-xs border-b p-xxxs">
+            <span class="flex items-baseline gap-xs">
+              <Text size="caption" text={projectInfo.yearLabel} />
+              <Text size="mono" text={String(item.year)} />
+            </span>
+            {item.media?.length > 1 && (
+              <span class="text-mid" aria-hidden="true">
+                <Text size="mono" text={formatIndex(0)} data-trial-count />
+                <Text size="mono" text={`/${padNumber(item.media.length)}`} />
+              </span>
+            )}
+          </div>
+        </a>
+      </li>
+    ))}
+  </ol>
+</section>
+
+<script>
+  import { initTrials } from './scripts';
+
+  initTrials();
+</script>

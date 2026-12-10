@@ -1,12 +1,14 @@
 ---
 /**
  * Faint vertical lines behind the page, on the layout grid: on each side of every gutter, every
- * 3 columns on desktop, every 6 on mobile.
- * The two center lines, on each side of the center gutter, are their own element, over the content
- * on desktop.
- * Drawn in difference, in the line color: light on the white sections, faint on the dark ones
- * (Home/DarkSections).
+ * 3 columns on desktop, every 6 on mobile. The two center lines, on each side of the center
+ * gutter, are their own element, over the content on desktop.
+ * Drawn in multiply, in the line color: light on the white sections, gone on black (the sides of
+ * the page, and the dark sections, whose lines Home/DarkSections/scripts/face.js draws).
+ * Rendered by layouts/Layout.astro. Animated by Home/Hero (drawn in), Home/Capabilities/scripts/roll.js
+ * and Home/DarkSections/scripts/face.js through `data-grid-lines` and `data-grid-center`.
  */
+// One element per group of columns: its borders are the lines
 const LINES = [
   'col-start-1 col-end-7 border-l md:col-start-1 md:col-end-4 md:border-r',
   'col-start-7 col-end-13 border-r md:col-start-4 md:col-end-7 md:border-r-0 md:border-l',
@@ -15,7 +17,7 @@ const LINES = [
 ];
 ---
 
-<div class="pointer-events-none fixed inset-0 -z-10 mix-blend-difference" aria-hidden="true">
+<div class="pointer-events-none fixed inset-0 -z-10 mix-blend-multiply" aria-hidden="true">
   <!-- data-grid-lines: the hero's intro draws these lines in -->
   <div class="container-page grid-layout-12 h-full" data-grid-lines>
     {LINES.map((line) => (
@@ -28,7 +30,7 @@ const LINES = [
      content runs across the center there. 2px wider than the gutter: the lines sit just outside it,
      like the cells' borders -->
 <div
-  class="border-line pointer-events-none fixed inset-y-0 left-1/2 -z-10 mix-blend-difference w-[calc(var(--spacing-gutter)+2px)] -translate-x-1/2 border-x md:z-30"
+  class="border-line pointer-events-none fixed inset-y-0 left-1/2 -z-10 mix-blend-multiply w-[calc(var(--spacing-gutter)+2px)] -translate-x-1/2 border-x md:z-30"
   aria-hidden="true"
   data-grid-center
 />

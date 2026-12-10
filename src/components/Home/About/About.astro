@@ -1,0 +1,61 @@
+---
+/**
+ * About, after Capabilities. Content: src/data/site.js `about`.
+ * Rows of cells on the column groups: first the facts (a name row, then a fact per column group),
+ * then the numbered texts side by side.
+ * Behavior in scripts/: each row comes in like a Capabilities category (shared/rowEntrance.js),
+ * and its name row inverts (shared/invert.js) under the cursor, or while it crosses the screen's middle.
+ */
+import { about } from '@/data/site';
+import Text from '@/components/Common/Text.vue';
+import NameRow from '@/components/Home/shared/NameRow.astro';
+
+// Same cells as Capabilities: dark, outlined, 1px in from the grid lines
+const CELL = 'border-light mx-px border-y bg-paper';
+---
+
+<section id="about">
+  <!-- On the left half, ending on the center gutter like Work's and Capabilities' headings -->
+  <div class="container-page grid-layout-12">
+    <Text tag-name="h2" text={about.title} class="text-mid col-span-6 mr-cell text-end normal-case!" />
+  </div>
+
+  <!-- Over the center grid lines (z-30, UI/GridLines) like Capabilities: its dark cells hide them -->
+  <div class="container-page relative isolate z-50 mt-l grid-layout-12 gap-y-l">
+    <!-- The facts: the row's name on the first column group, a fact on each of the others -->
+    <div class="col-span-12 grid-layout-12 gap-y-xxs" data-about-item>
+      <div class="col-span-12 mx-px md:col-span-3" data-about-name>
+        <NameRow title={about.factsTitle} index={0} invert />
+      </div>
+      <dl class="col-span-12 grid grid-cols-subgrid gap-y-xxs md:col-span-9">
+        {about.facts.map((fact) => (
+          <div
+            class={`${CELL} col-span-12 flex min-h-[20svh] flex-col justify-between gap-l p-xxs md:col-span-3`}
+            data-about-cell
+          >
+            <Text tag-name="dt" size="caption" text={fact.label} class="text-mid" data-about-type />
+            <Text tag-name="dd" size="label" text={fact.value} />
+          </div>
+        ))}
+      </dl>
+    </div>
+
+    <!-- The texts side by side, a half each: its name row over its cell -->
+    {about.blocks.map((block, index) => (
+      <div class="col-span-12 flex flex-col gap-y-xxs md:col-span-6" data-about-item>
+        <div class="mx-px" data-about-name>
+          <NameRow title={block.title} index={index + 1} invert />
+        </div>
+        <div class={`${CELL} min-h-[30svh] p-xxs`} data-about-cell>
+          <Text tag-name="p" size="label" html text={block.text} class="max-w-[52ch]" data-about-text />
+        </div>
+      </div>
+    ))}
+  </div>
+</section>
+
+<script>
+  import { initAbout } from './scripts';
+
+  initAbout();
+</script>

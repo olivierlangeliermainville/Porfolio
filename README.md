@@ -46,24 +46,45 @@ Each project and trial has its folder in `public/projects/`, named after its tit
 ```
 src/
 ├── data/            # site.js and projects.js: the content
-├── pages/           # index.astro, and trials/[slug].astro (a page per trial)
-├── layouts/         # Layout.astro: head, nav, footer, fade script
+├── pages/           # index.astro, 404.astro, and trials/[slug].astro (a page per trial)
+├── layouts/         # Layout.astro: head, nav, the paper sheet, grid lines, page cover
 ├── components/
 │   ├── Common/      # Base components: Button, Text, Image, Icon, Clock
-│   ├── UI/          # Site chrome: Head, Nav, GridLines (the faint column lines behind the page)
-│   └── Home/        # Sections: Hero, Trials, Capabilities, About, Contact, and the parts they share
-│       │            # (ProjectInfo, NameRow)
-│       └── Work/    # The featured projects: Work.astro and its parts (Band, Names, Media, Mobile)
-│           └── scripts/  # Its animation: index.js wires band, desktop (names, infos, media, drag,
-│                         # the WebGL tape) and mobile
-├── composables/     # Page-wide behaviors: useFade, useSmoothScroll,
-│                    # useInteractiveTag, useScrollOut, useTypeIn
-├── lib/             # Helpers: format (numbers, time), pixels (the grey and pixelated media
-│                    # shared by Work, Trials and About), pixelText (the hero name's pixels under
-│                    # the cursor), motion, url, image, hasSlotContent
+│   ├── UI/          # Site chrome: Head, Nav, GridLines, Grain, PageCover, MediaViewer
+│   └── Home/        # One folder per section of the home page, in page order:
+│       ├── Hero/          # Name, role, intro band; scripts/handoff.js hands the name over to Work
+│       ├── Work/          # Featured projects: band, names, media, mobile list, WebGL tape
+│       ├── Trials/        # Experiments list; scripts/tape.js is reused by trials/[slug]
+│       ├── Capabilities/  # The ledger that rolls up like a sheet (roll.js = CSS, canvas.js = WebGL)
+│       ├── DarkSections/  # The black after Capabilities: face.js (grid on black), edge.js (rising black)
+│       ├── About/
+│       ├── Contact/
+│       └── shared/        # Used by several sections: NameRow, ProjectInfo, invert.js, rowEntrance.js
+├── composables/     # Page-wide behaviors: useFade, useSmoothScroll, useInteractiveTag,
+│                    # useScrollOut, useTypeIn
+├── lib/             # Helpers: pixels (grey, pixelated media), pixelText (pixelated type),
+│                    # mediaPlane (WebGL media + the pixel break shader), mediaReel,
+│                    # pageTransition, motion, format, url, image, hasSlotContent
 ├── styles/          # Tailwind theme: colors, fonts, spacing, grid
 └── assets/icons/    # svg icons used by <Icon name="..."/>
 ```
+
+### How a section is built
+
+Every section follows the same pattern, so you only have to learn it once:
+
+```
+Home/Capabilities/
+├── Capabilities.astro   # Markup only. Ends with: <script> import { initCapabilities } from './scripts'; initCapabilities(); </script>
+└── scripts/
+    ├── index.js         # export function initCapabilities(): finds the DOM, wires the parts
+    └── roll.js, ...     # One file per effect, each with a short header (what, where, depends on)
+```
+
+- Tunable numbers (durations, eases, distances, ScrollTrigger starts) are named constants at the top of each script, with their unit.
+- Animations use GSAP: `gsap.to/timeline`, `ScrollTrigger`, `gsap.ticker` for per-frame drawing, `gsap.matchMedia` for desktop/mobile, `gsap.utils` (`clamp`, `mapRange`, `normalize`, `interpolate`, `wrap`) for the math.
+- A function is extracted only when it's used from two places or more; otherwise the code stays inline.
+- Scripts talk to the markup through `data-*` attributes, never through classes.
 
 ## Conventions
 

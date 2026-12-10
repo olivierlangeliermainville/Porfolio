@@ -1,0 +1,23 @@
+---
+/**
+ * Wraps the sections after Capabilities on black: the palette is flipped
+ * by .theme-dark (styles/colors.css). The black is its own layer behind the grid lines.
+ * Scripts (scripts/): face.js redraws the grid lines as pixels on the black, edge.js draws the
+ * black rising over the end of Capabilities (its canvas, [data-dark-edge], is in Capabilities.astro).
+ */
+---
+
+<!-- flow-root keeps About's top margin inside, on black -->
+<div class="theme-dark relative flow-root">
+  <!-- The black layer: its top is where the grid turns dark -->
+  <div class="absolute inset-0 -z-20 bg-paper" data-dark-fill></div>
+  <!-- The grid's dark face (scripts/face.js), fixed over the screen like the grid lines -->
+  <canvas class="pointer-events-none fixed inset-0 -z-10 size-full" aria-hidden="true" data-dark-face></canvas>
+  <slot />
+</div>
+
+<script>
+  import { initDarkSections } from './scripts';
+
+  initDarkSections();
+</script>

@@ -1,19 +1,27 @@
 ---
-
+/**
+ * Desktop: the band stuck at the bottom of the screen during the Work section. Left, the active
+ * project's index rolling digit by digit; right, its title rolling in a strip; far right, its media
+ * count. Sized and rolled by scripts/band.js; the media count is set by scripts/desktop.js.
+ */
 import { projects, trials } from '@/data/projects';
 import { profile, work } from '@/data/site';
 import { formatIndex } from '@/lib/format';
 import Text from '@/components/Common/Text.vue';
 
+// One title per project, then the outro (the next section's title)
 const titles = [...projects.map((project) => project.title), trials.title];
 
-// The band's window takes the shown title's ink, from its tallest letter to its lowest tail, and
-// centers it (see scripts/band.js). 0.06em of room on the sides. Upright, unlike the other display
-// titles. Apart in the strip (a margin, outside the box), so no ascender or descender of the next
-// and previous ones shows in the window
+// The band's window fits the shown title's ink, from its tallest letter to its lowest tail, and
+// centers it (scripts/band.js). 0.06em of room on the sides. Upright, unlike the other display
+// titles. Spaced apart in the strip (a margin, outside the box) so no ascender or descender of the
+// neighbouring titles shows in the window
 const TITLE_CLASS = 'block w-max px-[0.06em] mb-[0.5em] leading-[1]! not-italic!';
 
+// Every index the band shows: 00 before the first project, one per project, blank after the last
 const numbers = ['00', ...projects.map((_, index) => formatIndex(index)), '  '];
+// One strip per digit position. A digit only gets a new item when it changes from the previous
+// state; `from` is the first state (index in `numbers`) that shows it
 const digitStrips = [...numbers[0]].map((_, position) =>
   numbers.flatMap((number, state) =>
     state > 0 && numbers[state - 1][position] === number[position] ? [] : [{ digit: number[position], from: state }]
@@ -28,60 +36,60 @@ const digitStrips = [...numbers[0]].map((_, position) =>
     data-work-band
     aria-hidden="true"
   >
-  <div class="grid-layout-12">
-    <div class="col-span-12 grid grid-cols-subgrid max-md:gap-x-0 md:col-span-9 items-end">
-      <!-- Positioned and isolated for the pixels' canvas (lib/pixelText), between its background and the digits -->
-      <div class="border-light max-md:bg-paper max-md:border-r relative isolate col-span-3 mx-px flex items-end  py-xxs max-md:mr-0 max-md:border-y" data-work-index-cell>
-        <div class="text-ghost h-[1em] overflow-hidden text-display " data-work-index-window>
-          <!-- After the last project the number rolls away, to blank. Steps of 1em, the digits'
-               ink centered in each (leading-[1.065] for Instrument Serif's metrics) -->
-          <div class="flex pr-5" data-work-index>
-            {digitStrips.map((items) => (
-              <div class="relative flex flex-col" data-work-digit>
-                {items.map(({ digit, from }) => (
-                  <Text
-                    size="display"
-                    text={digit.trim() || ' '}
-                    class="block h-[1em] leading-[1.065]! tabular-nums not-italic!"
-                    data-from={from}
-                  />
-                ))}
-              </div>
-            ))}
+    <div class="grid-layout-12">
+      <div class="col-span-12 grid grid-cols-subgrid max-md:gap-x-0 md:col-span-9 items-end">
+        <!-- Positioned and isolated for the pixels' canvas (lib/pixelText), between its background and the digits -->
+        <div class="border-light max-md:bg-paper max-md:border-r relative isolate col-span-3 mx-px flex items-end py-xxs max-md:mr-0 max-md:border-y" data-work-index-cell>
+          <div class="text-ghost h-[1em] overflow-hidden text-display" data-work-index-window>
+            <!-- After the last project the number rolls away, to blank. Steps of 1em, the digits'
+                 ink centered in each (leading-[1.065] tuned to the display font's metrics) -->
+            <div class="flex pr-5" data-work-index>
+              {digitStrips.map((items) => (
+                <div class="relative flex flex-col" data-work-digit>
+                  {items.map(({ digit, from }) => (
+                    <Text
+                      size="display"
+                      text={digit.trim() || ' '}
+                      class="block h-[1em] leading-[1.065]! tabular-nums not-italic!"
+                      data-from={from}
+                    />
+                  ))}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="border-light col-span-9 mx-px flex items-end border-y bg-paper max-md:ml-0 md:col-span-6 h-fit" data-work-band-label>
-        <div class="h-0 min-w-0 flex-1 overflow-hidden " data-work-titles>
-          <div class="relative flex flex-col items-start" data-work-title-strip>
-            <!-- Before the first project (00): the hero's name, in medium like there. On desktop it
-                 comes in from the hero's in pixels (Home/heroHandoff.js) -->
-            <Text
-              size="display"
-              text={profile.displayName}
-              class={`text-ghost whitespace-nowrap leading-none font-medium ${TITLE_CLASS}`}
-              data-work-title
-            />
-            {titles.map((title) => (
+        <div class="border-light col-span-9 mx-px flex items-end border-y bg-paper max-md:ml-0 md:col-span-6 h-fit" data-work-band-label>
+          <div class="h-0 min-w-0 flex-1 overflow-hidden" data-work-titles>
+            <div class="relative flex flex-col items-start" data-work-title-strip>
+              <!-- Before the first project (00): the hero's name, in medium like there. On desktop it
+                   comes in from the hero's in pixels (Hero/scripts/handoff.js) -->
               <Text
                 size="display"
-                text={title}
-                class={`text-ghost whitespace-nowrap leading-none ${TITLE_CLASS}`}
+                text={profile.displayName}
+                class={`text-ghost whitespace-nowrap leading-none font-medium ${TITLE_CLASS}`}
                 data-work-title
               />
-            ))}
+              {titles.map((title) => (
+                <Text
+                  size="display"
+                  text={title}
+                  class={`text-ghost whitespace-nowrap leading-none ${TITLE_CLASS}`}
+                  data-work-title
+                />
+              ))}
+            </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <div class="relative col-span-3 hidden md:block">
-      <div class="border-light absolute inset-x-0 bottom-0 mx-px flex items-baseline justify-between gap-xs border-y bg-paper p-xxxs">
-        <Text size="caption" text={work.columns.media} />
-        <Text size="mono" text="" class="tabular-nums" data-work-media-count />
+      <div class="relative col-span-3 hidden md:block">
+        <div class="border-light absolute inset-x-0 bottom-0 mx-px flex items-baseline justify-between gap-xs border-y bg-paper p-xxxs">
+          <Text size="caption" text={work.columns.media} />
+          <Text size="mono" text="" class="tabular-nums" data-work-media-count />
+        </div>
       </div>
     </div>
   </div>
-</div>
 </div>

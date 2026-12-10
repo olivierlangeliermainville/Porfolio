@@ -1,0 +1,127 @@
+---
+/**
+ * Capabilities, between Trials and About. Content: `capabilities` in src/data/site.js.
+ * One category per row, laid out like About's and Work's ledgers: a numbered name row (inverts on
+ * hover, see shared/invert), then a figure cell (left quarter), text and deliverables (middle half)
+ * and tools (right quarter). The whole section rolls on a cylinder with the scroll.
+ * Scripts: scripts/index.js (entry), roll.js (cylinder, CSS fallback), canvas.js (WebGL version).
+ */
+import { capabilities } from '@/data/site';
+import Text from '@/components/Common/Text.vue';
+import NameRow from '@/components/Home/shared/NameRow.astro';
+import { formatIndex } from '@/lib/format';
+
+// An info row (deliverable or tool), same look as a project's infos in Work
+const ROW = 'border-light flex items-baseline justify-between gap-xs border-b bg-paper p-xxxs';
+// A category's cell: outlined top and bottom, 1px inside the grid lines
+const CELL = 'border-light mx-px border-y md:min-h-[20svh]';
+---
+
+<section id="capabilities" class="relative mt-[50vh]">
+  <!-- Left half, right-aligned on the center gutter like Work's and About's headings -->
+  <div class="container-page grid-layout-12">
+    <Text tag-name="h2" text={capabilities.title} class="text-mid col-span-6 mr-cell text-end normal-case!" data-roll />
+  </div>
+
+  <!-- Each category sits above the center grid lines (z-30, UI/GridLines) so its boxes hide them;
+       `isolate` gives it its own stacking context so the z-index sits on it, not on each box. No
+       data-fade: its translate would fight the roll. Half a screen tall, content centered: room
+       for the roll.
+       The list's bottom padding leaves one empty screen under the last category for the black
+       transition (canvas below) to cover. It's on the list rather than the section because the
+       section's children move into the roll's canvas (scripts/canvas.js); the section's own
+       padding would not follow. -->
+  <ol class="container-page mt-l grid-layout-12 pb-[60vh]">
+    {capabilities.items.map((item, index) => (
+      <li class="relative isolate z-50 col-span-12 grid-layout-12 min-h-[50svh] content-center gap-y-s" data-capability>
+        <div class="col-span-12 mx-px" data-roll data-capability-name>
+          <NameRow title={item.title} index={index} invert />
+        </div>
+
+        <div
+          class={`${CELL} col-span-12 py-xxs flex flex-col justify-end gap-l md:col-span-3`}
+          data-roll
+          data-capability-cell
+        >
+          <div>
+            <div class="px-xxs">
+            <Text tag-name="p" size="heading-2" text={item.figure.value} data-capability-figure />
+            <Text
+              tag-name="p"
+              size="mono"
+              text={item.figure.label}
+              class="mt-xxs max-w-[28ch] text-mid"
+              data-capability-type
+            />
+            </div>
+            {item.figure.trials > 0 && (
+              <Text
+                tag-name="p"
+                size="caption"
+                text={`+ ${item.figure.trials} ${capabilities.trialsLabel}`}
+                class="border-light mt-xs border-t pt-xxxs px-xxs"
+                data-capability-type
+              />
+            )}
+          </div>
+        </div>
+
+        <div
+          class={`${CELL} bg-paper col-span-12 flex flex-col justify-between gap-l md:col-span-6`}
+          data-roll
+          data-capability-cell
+        >
+          <Text tag-name="p" size="label" text={item.text} class="max-w-[52ch] p-xxs" data-capability-text />
+          <div>
+            <Text
+              size="caption"
+              text={capabilities.deliverablesLabel}
+              class="px-xxs pb-xxxs text-mid"
+              aria-hidden="true"
+              data-capability-type
+            />
+            <ul
+              class="border-light grid grid-cols-2 border-t [&>li:nth-last-child(-n+2)]:border-b-0"
+              aria-label={capabilities.deliverablesLabel}
+            >
+              {item.deliverables.map((deliverable, deliverableIndex) => (
+                <li class={`${ROW} odd:border-r`} data-capability-row>
+                  <Text size="caption" text={formatIndex(deliverableIndex)} class="text-mid" aria-hidden="true" />
+                  <Text size="mono" text={deliverable} class="text-right" />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <div class={`${CELL} col-span-12 flex flex-col justify-end md:col-span-3`} data-roll data-capability-cell>
+          <!-- The cell already draws the bottom border, so the last row drops its own -->
+          <ul class="border-light border-t [&>li:last-child]:border-b-0" aria-label={capabilities.toolsLabel}>
+            {item.tools.map((tool, toolIndex) => (
+              <li class={ROW} data-capability-row>
+                <Text size="caption" text={toolIndex === 0 ? capabilities.toolsLabel : ''} aria-hidden="true" />
+                <Text size="mono" text={tool} class="text-right" />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </li>
+    ))}
+  </ol>
+
+  <!-- Black pixel transition into the dark sections below, drawn by Home/DarkSections. Covers the
+       section's last screen (the empty room under the list) and rolls with it. Above the content
+       (z-60), ignores the pointer. -->
+  <canvas
+    class="pointer-events-none absolute inset-x-0 bottom-0 z-60 block h-screen w-full"
+    aria-hidden="true"
+    data-roll
+    data-dark-edge
+  ></canvas>
+</section>
+
+<script>
+  import { initCapabilities } from './scripts';
+
+  initCapabilities();
+</script>

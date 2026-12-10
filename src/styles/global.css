@@ -62,7 +62,7 @@
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    background-color: var(--color-paper);
+    background-color: var(--color-under);
     color: var(--color-ink);
     scroll-behavior: smooth;
   }

@@ -8,6 +8,7 @@ import { computed } from 'vue';
  * Draw them with `currentColor` so they follow the text color.
  */
 
+// Every svg of src/assets/icons, by file name: `{ arrow: '<svg…>' }`
 const ICONS = Object.fromEntries(
   Object.entries(import.meta.glob('/src/assets/icons/*.svg', { query: '?raw', import: 'default', eager: true })).map(
     ([path, svg]) => [path.split('/').pop().replace('.svg', ''), svg]

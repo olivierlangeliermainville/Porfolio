@@ -1,23 +1,54 @@
+/**
+ * Desktop layout of the Work section (Work.astro), run by index.js inside gsap.matchMedia().
+ * The scroll raises the active line, slides the names and media past it, grows and pixelates the
+ * media around it, and switches the active project (info, band, color) as media cross it.
+ * Also: the column labels' intro, clicking or dragging the names to scroll, the hover accent.
+ * Dependencies: GSAP + ScrollTrigger, band.js, tape.js, lib/pixels, shared/invert, smooth scroll.
+ */
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { scrollToY } from '@/composables/useSmoothScroll';
 import { padNumber } from '@/lib/format';
 import { prefersReducedMotion } from '@/lib/motion';
 import { addColorSwitch, createPixels, getPixelSize } from '@/lib/pixels';
-import { markActive, slideInvert } from './invert';
+import { markActive, slideInvert } from '@/components/Home/shared/invert';
 import { createTape } from './tape';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const { clamp, interpolate } = gsap.utils;
+const { clamp, interpolate, normalize } = gsap.utils;
 
-// Each media takes this many px of scroll to pass the line
+// ─── Scroll and media ─────────────────────────────────────────────────────────────────────────
+// Scroll each media takes to pass the line, in px. Also a media's smallest height, in px
 const MEDIA_SCROLL = 120;
-// A media grows when it is within this many screens of the line
+// A media grows when it is within this many screen heights of the line
 const GROW_RANGE = 0.35;
+// Ease of a media's growth as it nears the line
 const easeGrowth = gsap.parseEase('power2.inOut');
-// The active line stops this share of the stage's height below its top
+// Where the active line stops, as a share of the stage's height from its top
 const ACTIVE_LINE_STOP = 0.15;
+
+// ─── Project switch (info rows) ───────────────────────────────────────────────────────────────
+// The old info folds up: duration and stagger between rows, in seconds
+const INFO_OUT_DURATION = 0.2;
+const INFO_OUT_STAGGER = 0.03;
+// The new info unfolds this long after the switch starts, in seconds
+const INFO_IN_DELAY = 0.4;
+// The new info unfolds: duration and stagger between rows, in seconds
+const INFO_IN_DURATION = 0.6;
+const INFO_IN_STAGGER = 0.05;
+
+// ─── Column labels ────────────────────────────────────────────────────────────────────────────
+// Labels coming in: duration and stagger, in seconds
+const LABELS_IN_DURATION = 0.6;
+const LABELS_IN_STAGGER = 0.1;
+// Labels going out (scrolling back up): duration and stagger, in seconds
+const LABELS_OUT_DURATION = 0.28;
+const LABELS_OUT_STAGGER = 0.05;
+
+// ─── Name drag ────────────────────────────────────────────────────────────────────────────────
+// The pointer must move this far before a press on the names becomes a drag, in px
+const DRAG_THRESHOLD = 4;
 
 export function initDesktop(section, band) {
   const $ = (selector) => section.querySelector(selector);
@@ -52,8 +83,10 @@ export function initDesktop(section, band) {
   const projectCount = names.length;
   const mediaTotal = mediaItems.length;
   const mediaPerProject = mediaGroups.map((group) => group.querySelectorAll('[data-work-media-item]').length);
-  // firstMediaOf[p] = index of project p's first media
-  const firstMediaOf = mediaPerProject.map((_, p) => mediaPerProject.slice(0, p).reduce((a, b) => a + b, 0));
+  // firstMediaOf[project] = index of that project's first media
+  const firstMediaOf = mediaPerProject.map((_, project) =>
+    mediaPerProject.slice(0, project).reduce((total, count) => total + count, 0)
+  );
   // projectOfMedia[i] = project that owns media i
   const projectOfMedia = mediaItems.map((item) => mediaGroups.findIndex((group) => group.contains(item)));
 
@@ -108,7 +141,7 @@ export function initDesktop(section, band) {
     const first = firstMediaOf[project];
     // The last project ends when its last media leaves the line, which is the end of the scroll
     const next = firstMediaOf[project + 1] ?? mediaTotal;
-    const projectProgress = clamp(0, 1, (position - first) / (next - first));
+    const projectProgress = clamp(0, 1, normalize(first, next, position));
     nameListY = activeLineY - interpolate(namePositions[project], namePositions[project + 1], projectProgress);
     gsap.set(nameList, { y: nameListY });
   };
@@ -225,8 +258,8 @@ export function initDesktop(section, band) {
       switchTimeline.to(infoRows[infoIndex], {
         yPercent: -100,
         clipPath: 'inset(100% 0% 0% 0%)',
-        duration: 0.2,
-        stagger: { each: 0.03, from: 'end' },
+        duration: INFO_OUT_DURATION,
+        stagger: { each: INFO_OUT_STAGGER, from: 'end' },
         ease: 'power2.in'
       });
     }
@@ -239,14 +272,18 @@ export function initDesktop(section, band) {
         render();
       });
     if (infos[index]) {
-      switchTimeline
-        .set(infos[index], { autoAlpha: 1 }, 'switch+=0.4')
-        .fromTo(
-          infoRows[index],
-          { yPercent: -100, clipPath: 'inset(100% 0% 0% 0%)' },
-          { yPercent: 0, clipPath: 'inset(0% 0% 0% 0%)', duration: 0.6, stagger: 0.05, ease: 'expo.out' },
-          '<'
-        );
+      switchTimeline.set(infos[index], { autoAlpha: 1 }, `switch+=${INFO_IN_DELAY}`).fromTo(
+        infoRows[index],
+        { yPercent: -100, clipPath: 'inset(100% 0% 0% 0%)' },
+        {
+          yPercent: 0,
+          clipPath: 'inset(0% 0% 0% 0%)',
+          duration: INFO_IN_DURATION,
+          stagger: INFO_IN_STAGGER,
+          ease: 'expo.out'
+        },
+        '<'
+      );
     }
     addColorSwitch(switchTimeline, pixelMixes, index, isAnimated, (isColor) => ({
       value: isColor ? 0 : 1,
@@ -288,16 +325,16 @@ export function initDesktop(section, band) {
       onEnter: () =>
         gsap.to(labels, {
           ...shownLabel,
-          duration: isReduced ? 0 : 0.6,
-          stagger: isReduced ? 0 : 0.1,
+          duration: isReduced ? 0 : LABELS_IN_DURATION,
+          stagger: isReduced ? 0 : LABELS_IN_STAGGER,
           ease: 'expo.out',
           overwrite: true
         }),
       onLeaveBack: () =>
         gsap.to(labels, {
           ...hiddenLabel,
-          duration: isReduced ? 0 : 0.28,
-          stagger: { each: isReduced ? 0 : 0.05, from: 'end' },
+          duration: isReduced ? 0 : LABELS_OUT_DURATION,
+          stagger: { each: isReduced ? 0 : LABELS_OUT_STAGGER, from: 'end' },
           ease: 'power2.in',
           overwrite: true
         })
@@ -379,7 +416,7 @@ export function initDesktop(section, band) {
         if (!drag) return;
         const distance = drag.pointerY - event.clientY;
         if (!drag.hasMoved) {
-          if (Math.abs(distance) < 4) return;
+          if (Math.abs(distance) < DRAG_THRESHOLD) return;
           drag.hasMoved = true;
           dragArea.setPointerCapture(event.pointerId);
         }

@@ -1,10 +1,16 @@
 ---
+/**
+ * The page shell of every page: <head/>, nav, the fixed layers (sheet, grid lines, media viewer,
+ * page cover, grain) and the page-wide scripts (page transition, smooth scroll, fade, scroll out,
+ * type in).
+ */
 import '@/styles/global.css';
 import Head from '@/components/UI/Head.astro';
 import Nav from '@/components/UI/Nav.astro';
 import GridLines from '@/components/UI/GridLines.astro';
 import Grain from '@/components/UI/Grain.astro';
 import MediaViewer from '@/components/UI/MediaViewer.astro';
+import PageCover from '@/components/UI/PageCover.astro';
 
 // `title` and `description`: the page's, for the <head/> (the site's by default)
 const { title, description } = Astro.props;
@@ -13,12 +19,18 @@ const { title, description } = Astro.props;
 <html lang="en">
   <Head title={title} description={description} />
   <body id="top">
+    <!-- The page: a sheet of paper over the screen, on the under color, behind everything (the
+         dark sections' black too, Home/DarkSections). The Capabilities section rolls it
+         (Home/Capabilities/scripts/roll.js): the under color shows around it there only -->
+    <div class="pointer-events-none fixed inset-0 -z-20 bg-paper" aria-hidden="true" data-sheet></div>
     <GridLines />
     <Nav />
     <main id="main">
       <slot />
     </main>
     <MediaViewer />
+    <!-- Under the grain: the grain stays over everything, the cover too -->
+    <PageCover />
     <Grain />
 
     <script>
@@ -26,7 +38,9 @@ const { title, description } = Astro.props;
       import { useScrollOut } from '@/composables/useScrollOut';
       import { useSmoothScroll } from '@/composables/useSmoothScroll';
       import { useTypeIn } from '@/composables/useTypeIn';
+      import { initPageTransition } from '@/lib/pageTransition';
 
+      initPageTransition();
       useSmoothScroll();
       useFade();
       useScrollOut();

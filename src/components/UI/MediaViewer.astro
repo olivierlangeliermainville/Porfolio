@@ -2,7 +2,8 @@
 /**
  * A media full size, over the whole page: opened by clicking an <Image view-label="..."/>, it
  * flips through the media of the same `[data-media-group]` (arrows, or the keyboard ← →).
- * Esc or the close button close it, and the focus returns to the media
+ * Esc or the close button close it, and the focus returns to the media.
+ * Rendered once by layouts/Layout.astro. Depends on lib/format, lib/image, useSmoothScroll.
  */
 import { mediaViewer } from '@/data/site';
 import Icon from '@/components/Common/Icon.vue';
@@ -55,19 +56,21 @@ const buttonClass = 'flex items-center gap-xxxs link-hover';
   import { setScrollLocked } from '@/composables/useSmoothScroll';
 
   const dialog = document.querySelector<HTMLDialogElement>('[data-media-viewer]')!;
-  const $ = <T extends HTMLElement>(name: string) => dialog.querySelector<T>(`[data-media-viewer-${name}]`)!;
-  const stage = $('stage');
-  const count = $('count');
-  const caption = $('caption');
-  const nav = $('nav');
+  // A part of the viewer, by its `data-media-viewer-*` name
+  const getPart = <T extends HTMLElement>(name: string) => dialog.querySelector<T>(`[data-media-viewer-${name}]`)!;
+  const stage = getPart('stage');
+  const count = getPart('count');
+  const caption = getPart('caption');
+  const nav = getPart('nav');
 
   // The clickable media of the group being viewed, each one's `data-src` and `data-alt` (Image.vue)
   let items: HTMLElement[] = [];
-  let current = 0;
+  let currentIndex = 0;
 
+  // Shows the media at `index`, wrapping around past either end
   const show = (index: number) => {
-    current = (index + items.length) % items.length;
-    const { src = '', alt = '' } = items[current].dataset;
+    currentIndex = (index + items.length) % items.length;
+    const { src = '', alt = '' } = items[currentIndex].dataset;
 
     // A video loops muted like a gif, as in the page
     const media = isVideo(src) ? document.createElement('video') : document.createElement('img');
@@ -82,7 +85,7 @@ const buttonClass = 'flex items-center gap-xxxs link-hover';
     }
     stage.replaceChildren(media);
 
-    count.textContent = `${padNumber(current + 1)} / ${padNumber(items.length)}`;
+    count.textContent = `${padNumber(currentIndex + 1)} / ${padNumber(items.length)}`;
     caption.textContent = alt;
   };
 
@@ -102,13 +105,13 @@ const buttonClass = 'flex items-center gap-xxxs link-hover';
     stage.querySelector('video')?.pause();
   });
 
-  $('close').addEventListener('click', () => dialog.close());
-  $('previous').addEventListener('click', () => show(current - 1));
-  $('next').addEventListener('click', () => show(current + 1));
+  getPart('close').addEventListener('click', () => dialog.close());
+  getPart('previous').addEventListener('click', () => show(currentIndex - 1));
+  getPart('next').addEventListener('click', () => show(currentIndex + 1));
 
   dialog.addEventListener('keydown', (event) => {
     if (items.length < 2) return;
-    if (event.key === 'ArrowLeft') show(current - 1);
-    if (event.key === 'ArrowRight') show(current + 1);
+    if (event.key === 'ArrowLeft') show(currentIndex - 1);
+    if (event.key === 'ArrowRight') show(currentIndex + 1);
   });
 </script>

@@ -1,3 +1,25 @@
+/**
+ * A page media redrawn in WebGL (three.js): the media stays laid out in the page, invisible, so it
+ * keeps the layout, the clicks and its pixel canvas (lib/pixels), which is drawn over it here.
+ * createMediaPlane and MEDIA_GLSL are used by the Work tape (Home/Work/scripts/tape.js);
+ * BREAK_GLSL and createBreakUniforms by the Work tape and the Capabilities canvas
+ * (Home/Capabilities/scripts/canvas.js). Depends on three and lib/pixelText (its values).
+ *
+ * MEDIA_GLSL: add the plane's uniforms to a ShaderMaterial along with it. It gives the fragment
+ * shader `sampleMedia(uv)` (the media and its pixels), `toGray(color, amount)` and `getBorder(uv)`.
+ * The shader's main() calls `prepareMedia(vUv)` first, before any `discard` or branch. The material
+ * also needs `uPlaceholder` (shown until it loads), `uLine` and `uLineWidth` (its outline).
+ *
+ * BREAK_GLSL, added after it, breaks a media into pixels like the hero's name, in blob-shaped
+ * clouds like its idle wave, with the uniforms of `createBreakUniforms(seed)`:
+ * `breakMedia(uv, amount, side, heat)`, `amount` from 0 (sharp) to 1 (gone), the same over the whole
+ * media (taken at its center), `side` 1 when the break comes from its top, -1 from its bottom.
+ *
+ * @example
+ * const plane = createMediaPlane(item, () => column.clientWidth * renderer.getPixelRatio());
+ * new ShaderMaterial({ fragmentShader: MEDIA_GLSL + '...', uniforms: { ...plane.uniforms, ... } });
+ * plane.update(box, isOnScreen); // every frame, `box` its getBoundingClientRect()
+ */
 import {
   CanvasTexture,
   Color,
@@ -10,6 +32,7 @@ import {
 } from 'three';
 import { BLOCKS, HIDDEN, MIN_HEAT, NOISE_FROM, NOISE_TO, TILE } from '@/lib/pixelText';
 
+// ─── Break (BREAK_GLSL) ───────────────────────────────────────────────────────────────────────
 // Share of a tile's order left to chance, the rest follows the noise's blobs. 0 = smooth blobs,
 // 1 = scattered tiles only
 const BREAK_GRAIN = 0.25;
@@ -26,26 +49,12 @@ const BREAK_DIRECTION = 0.5;
 // the media thins out over a longer way, more scattered
 const BREAK_SPREAD = 1.4;
 
-/**
- * A page media redrawn in WebGL (three.js), used by the Work tape (Home/Work/scripts/tape.js) and
- * the Trials lens (Home/trialsLens.js). The media stays laid out in the page, invisible: it keeps
- * the layout, the clicks and its pixels (lib/pixels), which are drawn over it here.
- *
- * Its uniforms go in a ShaderMaterial along with MEDIA_GLSL, which gives the fragment shader
- * `sampleMedia(uv)` (the media and its pixels), `toGray(color, amount)` and `getBorder(uv)`. Its
- * main() calls `prepareMedia(vUv)` first, before any `discard` or branch. The material
- * also needs `uPlaceholder` (shown until it loads), `uLine` and `uLineWidth` (its outline).
- *
- * BREAK_GLSL, after it, breaks a media into pixels like the hero's name (lib/pixelText, its values):
- * in blob-shaped clouds like its idle wave, with the uniforms of `createBreakUniforms(seed)`:
- * `breakMedia(uv, amount, side, heat)`: `amount` from 0 (sharp) to 1 (gone), the same over the whole
- * media (taken at its center), `side` 1 when the break comes from its top, -1 from its bottom.
- *
- * @example
- * const plane = createMediaPlane(item, () => column.clientWidth * renderer.getPixelRatio());
- * new ShaderMaterial({ fragmentShader: MEDIA_GLSL + '...', uniforms: { ...plane.uniforms, ... } });
- * plane.update(box, isOnScreen); // every frame, `box` its getBoundingClientRect()
- */
+// ─── Textures ─────────────────────────────────────────────────────────────────────────────────
+// Anisotropic filtering of the media: sharper where they're squeezed (bent, in perspective). The
+// GPU caps it
+const ANISOTROPY = 8;
+// A video's readyState once it has its current frame (HAVE_CURRENT_DATA)
+const HAS_FRAME = 2;
 
 export const MEDIA_GLSL = /* glsl */ `
   uniform vec4 uRect;      // x, y, width, height of the media laid flat, in canvas px, y down
@@ -127,19 +136,20 @@ export const BREAK_GLSL = /* glsl */ `
   // between the 4 around the point
   float breakNoise(vec2 point) {
     vec2 cell = floor(point);
-    vec2 f = point - cell;
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    float top = mix(breakRandom(cell), breakRandom(cell + vec2(1.0, 0.0)), u.x);
-    float bottom = mix(breakRandom(cell + vec2(0.0, 1.0)), breakRandom(cell + vec2(1.0, 1.0)), u.x);
-    return mix(top, bottom, u.y);
+    vec2 inCell = point - cell;
+    vec2 eased = inCell * inCell * (3.0 - 2.0 * inCell);
+    float top = mix(breakRandom(cell), breakRandom(cell + vec2(1.0, 0.0)), eased.x);
+    float bottom = mix(breakRandom(cell + vec2(0.0, 1.0)), breakRandom(cell + vec2(1.0, 1.0)), eased.x);
+    return mix(top, bottom, eased.y);
   }
 
-  // The media broken by 'amount', its alpha in a (1 shown, 0 gone), like the hero's name coming in
-  // (lib/pixelText) played by the amount instead of time. Each tile's 'heat' goes from under 0 at
-  // 0 to over uHidden at 1, some tiles ahead (the spread): the ones inside the noise's blobs, with a
-  // bit of chance (uGrain), so the media breaks in clouds like the hero's idle wave. From uMinHeat to 1
-  // its blocks grow through the sizes, from uHidden it's gone. The blocks are on one grid across
-  // the media, each the average of what it covers (a mipmap of its size)
+  // The media broken by 'amount', its alpha in a (1 shown, 0 gone): the hero's name coming in
+  // (lib/pixelText), played by the amount instead of time.
+  // Each tile's 'heat' goes from under 0 at amount 0 to over uHidden at 1, some tiles ahead of the
+  // others (uSpread): the ones inside the noise's blobs, with a bit of chance (uGrain), so the media
+  // breaks in clouds like the hero's idle wave. From uMinHeat to 1 its blocks grow through the
+  // sizes; from uHidden it's gone. The blocks sit on one grid across the media, each the average of
+  // what it covers (read from the mipmap of its size)
   vec4 breakMedia(vec2 uv, float amount, float side, out float heat) {
     vec2 px = uv * uRect.zw;
     vec2 tile = floor(px / uTile);
@@ -156,6 +166,7 @@ export const BREAK_GLSL = /* glsl */ `
       heat = 0.0;
       return vec4(sampleMedia(uv), 1.0);
     }
+    // 0 to 1 split evenly between the 4 block sizes
     float level = min(3.0, floor(heat * 4.0));
     float block = level < 1.0 ? uBlocks.x : level < 2.0 ? uBlocks.y : level < 3.0 ? uBlocks.z : uBlocks.w;
     vec2 center = clamp((floor(px / block) + 0.5) * block / uRect.zw, 0.0, 1.0);
@@ -178,10 +189,6 @@ export const createBreakUniforms = (seed) => ({
   uGrain: { value: BREAK_GRAIN }
 });
 
-// Anisotropic filtering of the media: sharper where they're squeezed (bent, in perspective). The
-// GPU caps it
-const ANISOTROPY = 8;
-
 /**
  * A media's texture, smooth when drawn smaller than its size: mipmaps (each a half of the one
  * before, averaged) instead of skipping its pixels, which would alias and shimmer as it moves
@@ -195,12 +202,12 @@ const smoothTexture = (texture) => {
 
 /** A theme color (a CSS variable of styles/colors.css) as it is: the canvas shows it like the page */
 export const getThemeColor = (name) =>
-  new Color().setStyle(
-    getComputedStyle(document.documentElement).getPropertyValue(name).trim(),
-    LinearSRGBColorSpace
-  );
+  new Color().setStyle(getComputedStyle(document.documentElement).getPropertyValue(name).trim(), LinearSRGBColorSpace);
 
 /**
+ * A media's uniforms for MEDIA_GLSL, kept in sync with the page media: `update()` every frame,
+ * `rasterize()` when an image's box resizes, `dispose()` when done.
+ *
  * @param item the media's box (an Image), with its pixel canvas (lib/pixels)
  * @param getWidth the width in px to draw an image at: the biggest it gets on screen
  */
@@ -213,7 +220,8 @@ export function createMediaPlane(item, getWidth) {
     pixelTexture.minFilter = NearestFilter;
     pixelTexture.generateMipmaps = false;
   }
-  let pixelSize = '';
+  // The pixel canvas's last size, `width x height`: a new size needs a new texture
+  let pixelCanvasSize = '';
 
   const uniforms = {
     uRect: { value: new Vector4() },
@@ -228,13 +236,15 @@ export function createMediaPlane(item, getWidth) {
   // An image (an svg too) is drawn once on a canvas, cropped like its object-cover
   const rasterize = () => {
     if (!(source instanceof HTMLImageElement) || !source.complete || !source.naturalWidth) return;
-    const ratio = item.offsetWidth / item.offsetHeight;
+    const boxRatio = item.offsetWidth / item.offsetHeight;
     const sourceRatio = source.naturalWidth / source.naturalHeight;
     const copy = document.createElement('canvas');
     copy.width = Math.max(1, Math.round(getWidth()));
-    copy.height = Math.max(1, Math.round(copy.width / ratio));
-    const cropWidth = sourceRatio > ratio ? source.naturalHeight * ratio : source.naturalWidth;
-    const cropHeight = sourceRatio > ratio ? source.naturalHeight : source.naturalWidth / ratio;
+    copy.height = Math.max(1, Math.round(copy.width / boxRatio));
+    // Wider than the box: its sides are cut, otherwise its top and bottom
+    const isWiderThanBox = sourceRatio > boxRatio;
+    const cropWidth = isWiderThanBox ? source.naturalHeight * boxRatio : source.naturalWidth;
+    const cropHeight = isWiderThanBox ? source.naturalHeight : source.naturalWidth / boxRatio;
     copy
       .getContext('2d')
       .drawImage(
@@ -264,7 +274,7 @@ export function createMediaPlane(item, getWidth) {
   if (source instanceof HTMLVideoElement) {
     source.preload = 'auto';
     videoEvents.forEach((event) => source.addEventListener(event, refreshFrame));
-    if (source.readyState >= 2) refreshFrame();
+    if (source.readyState >= HAS_FRAME) refreshFrame();
   }
 
   /** Follows the media this frame. `isOnScreen`: its pixels are sent again if they're shown */
@@ -275,8 +285,8 @@ export function createMediaPlane(item, getWidth) {
     if (isPixelated && isOnScreen) {
       // A canvas resized (lib/pixels copies the media again): its texture is made again
       const size = `${pixelCanvas.width}x${pixelCanvas.height}`;
-      if (size !== pixelSize) {
-        pixelSize = size;
+      if (size !== pixelCanvasSize) {
+        pixelCanvasSize = size;
         pixelTexture.dispose();
       }
       pixelTexture.needsUpdate = true;
@@ -284,12 +294,13 @@ export function createMediaPlane(item, getWidth) {
 
     // A video shows once it has a frame (the placeholder until then), cropped like object-cover
     if (source instanceof HTMLVideoElement) {
-      uniforms.uHasMap.value = source.readyState >= 2 ? 1 : 0;
+      uniforms.uHasMap.value = source.readyState >= HAS_FRAME ? 1 : 0;
       if (source.videoWidth) {
-        const ratio = box.width / box.height;
+        const boxRatio = box.width / box.height;
         const sourceRatio = source.videoWidth / source.videoHeight;
-        const scaleX = Math.min(1, ratio / sourceRatio);
-        const scaleY = Math.min(1, sourceRatio / ratio);
+        // The share of the video's width and height that shows, centered
+        const scaleX = Math.min(1, boxRatio / sourceRatio);
+        const scaleY = Math.min(1, sourceRatio / boxRatio);
         uniforms.uCrop.value.set(scaleX, scaleY, (1 - scaleX) / 2, (1 - scaleY) / 2);
       }
     }

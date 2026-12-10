@@ -1,0 +1,36 @@
+---
+/**
+ * The cover of the page transitions (lib/pageTransition.js animates `data-page-cover-panel`): a
+ * white column per group of the layout grid, over everything, with the grid lines drawn on it like
+ * UI/GridLines (in multiply, in the line color). Covered, the page is the empty grid. Hidden except
+ * while a transition runs (`data-page-transition` on <html>, see the style below).
+ * Rendered once by layouts/Layout.astro.
+ *
+ * Each column covers its gutters up to their middle (the outer ones up to the screen's edges), and
+ * draws its lines where the grid's are: its padding gives the room back. A line along its bottom
+ * too, so its edge shows as it draws down (its height grows, the line moves with it)
+ */
+const PANELS = [
+  'col-start-1 col-end-7 -ml-page-x pl-page-x -mr-[calc(var(--spacing-gutter)/2)] pr-[calc(var(--spacing-gutter)/2)] md:col-end-4',
+  'col-start-7 col-end-13 -mr-page-x pr-page-x -ml-[calc(var(--spacing-gutter)/2)] pl-[calc(var(--spacing-gutter)/2)] md:col-start-4 md:col-end-7 md:-mr-[calc(var(--spacing-gutter)/2)] md:pr-[calc(var(--spacing-gutter)/2)]',
+  'hidden md:block md:col-start-7 md:col-end-10 md:-mx-[calc(var(--spacing-gutter)/2)] md:px-[calc(var(--spacing-gutter)/2)]',
+  'hidden md:block md:col-start-10 md:col-end-13 md:-ml-[calc(var(--spacing-gutter)/2)] md:pl-[calc(var(--spacing-gutter)/2)] md:-mr-page-x md:pr-page-x'
+];
+---
+
+<div class="pointer-events-none fixed inset-0 z-100 hidden" aria-hidden="true" data-page-cover>
+  <div class="container-page grid-layout-12 h-full">
+    {PANELS.map((panel) => (
+      <div class:list={[panel, 'row-start-1 overflow-hidden bg-paper']} data-page-cover-panel>
+        <div class="border-line h-full border-x border-b mix-blend-multiply" />
+      </div>
+    ))}
+  </div>
+</div>
+
+<style is:global>
+  /* Shown while a transition runs, from the first paint when arriving (UI/Head.astro) */
+  html[data-page-transition] [data-page-cover] {
+    display: block;
+  }
+</style>
